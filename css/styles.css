@@ -201,14 +201,15 @@ a {
   margin-left: 0;
 }
 
-/* Official Logo Frame (preserves aspect ratio & circular emblem) */
+/* Official Logo Frame (preserves aspect ratio & emblem visibility) */
 .dd-logo-badge {
   border-radius: 9999px;
   aspect-ratio: 1 / 1;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 2px;
   border: 2px solid var(--gold-main);
   box-shadow: 0 4px 14px rgba(6, 26, 43, 0.18);
-  background-color: var(--navy);
+  background-color: #090909;
   flex-shrink: 0;
 }
 

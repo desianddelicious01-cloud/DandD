@@ -359,10 +359,12 @@ $workerScript = {
         $size = $null
         $unitPrice = 0
         if ($menuItem.sizes) {
-          $reqSize = if ($reqItem.size) { ([string]$reqItem.size).ToUpperInvariant() } else { "M" }
-          if ($reqSize -ne "M" -and $reqSize -ne "L") { Send-Json $stream 400 "Bad Request" @{ error = "Invalid pizza size." } $null; return }
-          $size = $reqSize
-          $unitPrice = [int]$menuItem.sizes.$size
+          $sizeProps = @($menuItem.sizes.PSObject.Properties | ForEach-Object { $_.Name })
+          $reqSizeRaw = if ($reqItem.size) { ([string]$reqItem.size).Trim() } else { $sizeProps[0] }
+          $matchedKey = $sizeProps | Where-Object { $_.ToLowerInvariant() -eq $reqSizeRaw.ToLowerInvariant() } | Select-Object -First 1
+          if (-not $matchedKey) { Send-Json $stream 400 "Bad Request" @{ error = "Invalid portion/size for $($menuItem.name)." } $null; return }
+          $size = $matchedKey
+          $unitPrice = [int]$menuItem.sizes.$matchedKey
         } else {
           $unitPrice = [int]$menuItem.price
         }
@@ -476,33 +478,11 @@ $workerScript = {
       return
     }
 
-    # --- PROTECTED ADMIN ROUTES ---
+    # --- PROTECTED ADMIN ROUTES (ORDER HISTORY & ORDER CANCELLATION ONLY) ---
     if ($path -like "/api/admin/*") {
       $token = Test-AdminAuth $headers
       if (-not $token) {
         Send-Json $stream 401 "Unauthorized" @{ error = "Admin authentication required." } $null
-        return
-      }
-
-      if ($path -eq "/api/admin/change-password" -and $method -eq "POST") {
-        $payload = $bodyText | ConvertFrom-Json
-        $current = [string]$payload.currentPassword
-        $next = [string]$payload.newPassword
-        if ($next.Length -lt 6) {
-          Send-Json $stream 400 "Bad Request" @{ error = "New password must be at least 6 characters." } $null; return
-        }
-        $admCfg = Get-Content -Path $AdminConfigFile -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ((Compute-SaltedHash $admCfg.salt $current) -cne $admCfg.passwordHash) {
-          Send-Json $stream 403 "Forbidden" @{ error = "Current password is incorrect." } $null; return
-        }
-        $saltBytes = New-Object byte[] 16
-        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-        $rng.GetBytes($saltBytes); $rng.Dispose()
-        $newSalt = [Convert]::ToBase64String($saltBytes)
-        $newHash = Compute-SaltedHash $newSalt $next
-        $newCfg = @{ salt = $newSalt; passwordHash = $newHash; updatedAt = (Get-Date).ToString("o") } | ConvertTo-Json
-        [System.IO.File]::WriteAllText($AdminConfigFile, $newCfg, [System.Text.Encoding]::UTF8)
-        Send-Json $stream 200 "OK" @{ ok = $true; message = "Private admin password updated." } $null
         return
       }
 
@@ -511,13 +491,11 @@ $workerScript = {
         [void]$mutex.WaitOne()
         try {
           $orders = Read-JsonArray $OrdersFile
-          $inquiries = Read-JsonArray $InquiriesFile
         } finally {
           $mutex.ReleaseMutex()
         }
         Send-Json $stream 200 "OK" @{
           orders = $orders
-          inquiries = $inquiries
           blobConnected = $false
           storageMode = "local-json"
         } $null
@@ -528,32 +506,34 @@ $workerScript = {
         $payload = $bodyText | ConvertFrom-Json
         $oid = [string]$payload.orderId
         $newStatus = [string]$payload.status
+        $cancelReason = if ($payload.cancelReason) { ([string]$payload.cancelReason).Trim() } else { "" }
+        $updatedOrder = $null
         $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
         [void]$mutex.WaitOne()
         try {
           $orders = Read-JsonArray $OrdersFile
           foreach ($o in $orders) {
-            if ($o.orderId -eq $oid) { $o.status = $newStatus }
+            if ($o.orderId -eq $oid) {
+              $o.status = $newStatus
+              if ($newStatus -eq "Cancelled") {
+                $nowCancel = Get-Date
+                $o | Add-Member -NotePropertyName "cancelledAt" -NotePropertyValue ($nowCancel.ToString("o")) -Force
+                $o | Add-Member -NotePropertyName "cancelledAtDisplay" -NotePropertyValue ($nowCancel.ToString("dd MMM yyyy, hh:mm tt")) -Force
+                if ($cancelReason) {
+                  $o | Add-Member -NotePropertyName "cancelReason" -NotePropertyValue $cancelReason -Force
+                }
+              }
+              $updatedOrder = $o
+            }
           }
           Write-JsonArray $OrdersFile $orders
         } finally {
           $mutex.ReleaseMutex()
         }
-        Send-Json $stream 200 "OK" @{ ok = $true; orderId = $oid; status = $newStatus } $null
-        return
-      }
-
-      if ($path -eq "/api/admin/inquiries" -and $method -eq "DELETE") {
-        $iid = $queryParams["id"]
-        $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
-        [void]$mutex.WaitOne()
-        try {
-          $inqs = Read-JsonArray $InquiriesFile | Where-Object { $_.inquiryId -ne $iid }
-          Write-JsonArray $InquiriesFile $inqs
-        } finally {
-          $mutex.ReleaseMutex()
+        if (-not $updatedOrder) {
+          Send-Json $stream 404 "Not Found" @{ error = "Order not found." } $null; return
         }
-        Send-Json $stream 200 "OK" @{ ok = $true } $null
+        Send-Json $stream 200 "OK" @{ ok = $true; order = $updatedOrder; orderId = $oid; status = $newStatus } $null
         return
       }
 
@@ -647,6 +627,37 @@ $workerScript = {
         })
       }
 
+      if ($path -eq "/api/super-admin/change-admin-password" -and $method -eq "POST") {
+        $payload = $bodyText | ConvertFrom-Json
+        $next = [string]$payload.newPassword
+        if ($next.Length -lt 6) {
+          Send-Json $stream 400 "Bad Request" @{ error = "New Admin password must be at least 6 characters." } $null; return
+        }
+        $saltBytes = New-Object byte[] 16
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($saltBytes); $rng.Dispose()
+        $newSalt = [Convert]::ToBase64String($saltBytes)
+        $newHash = Compute-SaltedHash $newSalt $next
+        $newCfg = @{ salt = $newSalt; passwordHash = $newHash; updatedAt = (Get-Date).ToString("o") } | ConvertTo-Json
+        [System.IO.File]::WriteAllText($AdminConfigFile, $newCfg, [System.Text.Encoding]::UTF8)
+        Send-Json $stream 200 "OK" @{ ok = $true; message = "Admin panel password updated by Super Admin." } $null
+        return
+      }
+
+      if ($path -eq "/api/super-admin/inquiries" -and $method -eq "DELETE") {
+        $iid = $queryParams["id"]
+        $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
+        [void]$mutex.WaitOne()
+        try {
+          $inqs = Read-JsonArray $InquiriesFile | Where-Object { $_.inquiryId -ne $iid }
+          Write-JsonArray $InquiriesFile $inqs
+        } finally {
+          $mutex.ReleaseMutex()
+        }
+        Send-Json $stream 200 "OK" @{ ok = $true } $null
+        return
+      }
+
       if ($path -eq "/api/super-admin/overview" -and $method -eq "GET") {
         $menuObj = Get-MenuObject
         $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
@@ -714,15 +725,23 @@ $workerScript = {
           Send-Json $stream 400 "Bad Request" @{ error = "Dish name, category, and image are required." } $null; return
         }
 
-        $isPizzaMode = [bool]($payload.sizes -and ($payload.sizes.M -or $payload.sizes.L))
+        $cleanSizes = [ordered]@{}
+        if ($payload.sizes) {
+          foreach ($prop in $payload.sizes.PSObject.Properties) {
+            $valNum = [int]$prop.Value
+            if ($valNum -gt 0) { $cleanSizes[$prop.Name] = $valNum }
+          }
+        }
+        $hasSizes = ($cleanSizes.Count -gt 0)
         $newItem = [ordered]@{
           id = if ($payload.id) { [string]$payload.id } else { "dish-" + (Get-Date -Format "yyyyMMddHHmmss") }
           categoryId = $categoryId
           name = $name
         }
         if ($desc) { $newItem["description"] = $desc }
-        if ($isPizzaMode) {
-          $newItem["sizes"] = @{ M = [int]$payload.sizes.M; L = [int]$payload.sizes.L }
+        if ($payload.popular) { $newItem["popular"] = $true }
+        if ($hasSizes) {
+          $newItem["sizes"] = $cleanSizes
         } else {
           $p = [int]$payload.price
           if ($p -le 0) { Send-Json $stream 400 "Bad Request" @{ error = "Price must be greater than 0." } $null; return }
@@ -746,6 +765,23 @@ $workerScript = {
         $menuObj.items = @($itemsList)
         Save-MenuObject $menuObj
         Send-Json $stream 200 "OK" @{ ok = $true; item = $newItem; updated = $updated } $null
+        return
+      }
+
+      if ($path -eq "/api/super-admin/menu/bulk" -and $method -eq "PUT") {
+        $payload = $bodyText | ConvertFrom-Json
+        if (-not $payload.items -or $payload.items.Count -eq 0) {
+          Send-Json $stream 400 "Bad Request" @{ error = "At least one parsed dish item is required." } $null; return
+        }
+        $menuObj = Get-MenuObject
+        if ($payload.categories -and $payload.categories.Count -gt 0) {
+          $menuObj.categories = @($payload.categories)
+        }
+        $menuObj.items = @($payload.items)
+        if ($payload.specialDishIds) { $menuObj.specialDishIds = @($payload.specialDishIds) }
+        if ($payload.cravings -and $payload.cravings.Count -gt 0) { $menuObj.cravings = @($payload.cravings) }
+        Save-MenuObject $menuObj
+        Send-Json $stream 200 "OK" @{ ok = $true; itemsCount = $menuObj.items.Count; categoriesCount = $menuObj.categories.Count } $null
         return
       }
 

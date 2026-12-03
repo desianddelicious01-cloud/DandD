@@ -2,6 +2,10 @@
   "use strict";
 
   const TOKEN_KEY = "dd_super_session_token";
+  const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const OFFICIAL_SITE_URL = isLocalHost ? "index.html" : "https://www.desianddelicious.com/";
+  const OFFICIAL_ADMIN_URL = isLocalHost ? "admin.html" : "https://www.desianddelicious.com/admin";
+
   const DEFAULT_THEME = {
     bgPrimary: "#FAF2E1",
     bgSecondary: "#F2E2C4",
@@ -17,56 +21,29 @@
   };
 
   const THEME_PRESETS = [
-    {
-      name: "Royal Cream & Gold (Default)",
-      colors: Object.assign({}, DEFAULT_THEME)
-    },
+    { name: "Royal Cream & Gold (Default)", colors: Object.assign({}, DEFAULT_THEME) },
     {
       name: "Emerald Veg Garden",
       colors: {
-        bgPrimary: "#F4F8F4",
-        bgSecondary: "#E3EFE4",
-        cardBg: "#FFFFFF",
-        goldLight: "#D7F3DF",
-        goldSoft: "#84C59B",
-        goldMain: "#1E8E4E",
-        goldDeep: "#146C38",
-        navy: "#0D2B22",
-        navySecondary: "#174738",
-        textDark: "#12261F",
-        textMuted: "#4B6359"
+        bgPrimary: "#F4F8F4", bgSecondary: "#E3EFE4", cardBg: "#FFFFFF",
+        goldLight: "#D7F3DF", goldSoft: "#84C59B", goldMain: "#1E8E4E", goldDeep: "#146C38",
+        navy: "#0D2B22", navySecondary: "#174738", textDark: "#12261F", textMuted: "#4B6359"
       }
     },
     {
       name: "Saffron Heritage",
       colors: {
-        bgPrimary: "#FFF6EB",
-        bgSecondary: "#FBE5CC",
-        cardBg: "#FFFCF8",
-        goldLight: "#FCD9B3",
-        goldSoft: "#E7A86E",
-        goldMain: "#D96B18",
-        goldDeep: "#A64908",
-        navy: "#2E1508",
-        navySecondary: "#4B2511",
-        textDark: "#241710",
-        textMuted: "#6B5243"
+        bgPrimary: "#FFF6EB", bgSecondary: "#FBE5CC", cardBg: "#FFFCF8",
+        goldLight: "#FCD9B3", goldSoft: "#E7A86E", goldMain: "#D96B18", goldDeep: "#A64908",
+        navy: "#2E1508", navySecondary: "#4B2511", textDark: "#241710", textMuted: "#6B5243"
       }
     },
     {
       name: "Midnight Cafe Espresso",
       colors: {
-        bgPrimary: "#F5F1EC",
-        bgSecondary: "#E7DFD5",
-        cardBg: "#FFFDFB",
-        goldLight: "#E8D5B7",
-        goldSoft: "#C7A67B",
-        goldMain: "#B57C34",
-        goldDeep: "#85541A",
-        navy: "#1F1A17",
-        navySecondary: "#382F29",
-        textDark: "#1C1917",
-        textMuted: "#5C534B"
+        bgPrimary: "#F5F1EC", bgSecondary: "#E7DFD5", cardBg: "#FFFDFB",
+        goldLight: "#E8D5B7", goldSoft: "#C7A67B", goldMain: "#B57C34", goldDeep: "#85541A",
+        navy: "#1F1A17", navySecondary: "#382F29", textDark: "#1C1917", textMuted: "#5C534B"
       }
     }
   ];
@@ -75,20 +52,24 @@
     ["bgPrimary", "thBgPrimary", "thBgPrimaryHex"],
     ["bgSecondary", "thBgSecondary", "thBgSecondaryHex"],
     ["cardBg", "thCardBg", "thCardBgHex"],
+    ["goldLight", "thGoldLight", "thGoldLightHex"],
+    ["goldSoft", "thGoldSoft", "thGoldSoftHex"],
     ["goldMain", "thGoldMain", "thGoldMainHex"],
     ["goldDeep", "thGoldDeep", "thGoldDeepHex"],
     ["navy", "thNavy", "thNavyHex"],
     ["navySecondary", "thNavySecondary", "thNavySecondaryHex"],
-    ["textDark", "thTextDark", "thTextDarkHex"]
+    ["textDark", "thTextDark", "thTextDarkHex"],
+    ["textMuted", "thTextMuted", "thTextMutedHex"]
   ];
 
   const supState = {
     token: sessionStorage.getItem(TOKEN_KEY) || "",
     menu: null,
     orders: [],
+    inquiries: [],
     images: [],
-    storageMode: "",
-    activeTab: "overview"
+    parsedPdfItems: [],
+    storageMode: ""
   };
 
   const els = {
@@ -99,6 +80,9 @@
     togglePwVis: document.getElementById("togglePwVis"),
     loginErrorMsg: document.getElementById("loginErrorMsg"),
     loginSubmitBtn: document.getElementById("loginSubmitBtn"),
+    loginSiteLink: document.getElementById("loginSiteLink"),
+    headerSiteLink: document.getElementById("headerSiteLink"),
+    headerAdminLink: document.getElementById("headerAdminLink"),
     superLoginLogo: document.getElementById("superLoginLogo"),
     superHeaderLogo: document.getElementById("superHeaderLogo"),
     logoutBtn: document.getElementById("logoutBtn"),
@@ -114,6 +98,16 @@
     themePresetsGrid: document.getElementById("themePresetsGrid"),
     themeForm: document.getElementById("themeForm"),
     resetThemeBtn: document.getElementById("resetThemeBtn"),
+    pdfMenuInput: document.getElementById("pdfMenuInput"),
+    parsePdfBtn: document.getElementById("parsePdfBtn"),
+    pdfParseStatus: document.getElementById("pdfParseStatus"),
+    rawMenuPasteBox: document.getElementById("rawMenuPasteBox"),
+    parsePastedMenuBtn: document.getElementById("parsePastedMenuBtn"),
+    pdfPreviewWrap: document.getElementById("pdfPreviewWrap"),
+    pdfPreviewSummary: document.getElementById("pdfPreviewSummary"),
+    pdfPreviewBody: document.getElementById("pdfPreviewBody"),
+    pdfMergeMode: document.getElementById("pdfMergeMode"),
+    publishPdfMenuBtn: document.getElementById("publishPdfMenuBtn"),
     admMenuSearch: document.getElementById("admMenuSearch"),
     admMenuCatFilter: document.getElementById("admMenuCatFilter"),
     admMenuTableBody: document.getElementById("admMenuTableBody"),
@@ -132,6 +126,8 @@
     admGalleryList: document.getElementById("admGalleryList"),
     addGalleryItemBtn: document.getElementById("addGalleryItemBtn"),
     saveGalleryBtn: document.getElementById("saveGalleryBtn"),
+    supInquiriesContainer: document.getElementById("supInquiriesContainer"),
+    superChangeAdminPwForm: document.getElementById("superChangeAdminPwForm"),
     superChangePwForm: document.getElementById("superChangePwForm"),
     dishModalBackdrop: document.getElementById("dishModalBackdrop"),
     dishModalTitle: document.getElementById("dishModalTitle"),
@@ -142,8 +138,11 @@
     dishCategoryInput: document.getElementById("dishCategoryInput"),
     dishPricingType: document.getElementById("dishPricingType"),
     singlePriceRow: document.getElementById("singlePriceRow"),
+    portionPriceRow: document.getElementById("portionPriceRow"),
     pizzaPriceRow: document.getElementById("pizzaPriceRow"),
     dishPriceInput: document.getElementById("dishPriceInput"),
+    dishPriceHalfInput: document.getElementById("dishPriceHalfInput"),
+    dishPriceFullInput: document.getElementById("dishPriceFullInput"),
     dishPriceMInput: document.getElementById("dishPriceMInput"),
     dishPriceLInput: document.getElementById("dishPriceLInput"),
     dishDescInput: document.getElementById("dishDescInput"),
@@ -159,6 +158,10 @@
     catImageSelect: document.getElementById("catImageSelect"),
     admToast: document.getElementById("admToast")
   };
+
+  if (els.loginSiteLink) els.loginSiteLink.href = OFFICIAL_SITE_URL;
+  if (els.headerSiteLink) els.headerSiteLink.href = OFFICIAL_SITE_URL;
+  if (els.headerAdminLink) els.headerAdminLink.href = OFFICIAL_ADMIN_URL;
 
   function esc(str) {
     return String(str ?? "")
@@ -204,7 +207,7 @@
 
   async function checkSession() {
     if (window.location.protocol === "file:") {
-      els.loginErrorMsg.textContent = "Please open via http://localhost:5500/super-admin (run start-server.bat) or your live Vercel URL.";
+      els.loginErrorMsg.textContent = "Please open via https://www.desianddelicious.com/super-admin or http://localhost:5500/super-admin.";
       els.loginErrorMsg.hidden = false;
       return;
     }
@@ -225,13 +228,13 @@
     const overview = await api("/api/super-admin/overview");
     supState.menu = overview.menu;
     supState.orders = overview.orders || [];
+    supState.inquiries = (overview.inquiries || []).slice().reverse();
     supState.images = overview.images || [];
     supState.storageMode = overview.storageMode || "";
     renderAll();
   }
 
   function switchTab(tabName) {
-    supState.activeTab = tabName;
     document.querySelectorAll(".admin-tab").forEach((b) => {
       b.classList.toggle("is-active", b.getAttribute("data-tab") === tabName);
     });
@@ -247,15 +250,22 @@
     }).join("");
   }
 
+  function formatItemPriceDisplay(it) {
+    if (it.sizes && typeof it.sizes === "object") {
+      return Object.entries(it.sizes).map(([k, v]) => `${k}: ₹${v}`).join(" / ");
+    }
+    return `₹${it.price}`;
+  }
+
   function renderStorageNotice() {
     if (!els.storageBanner) return;
     if (supState.storageMode === "ephemeral-tmp") {
       els.storageBanner.innerHTML =
-        `<strong>Notice (Temporary Cloud Storage):</strong> Vercel Blob (<code>BLOB_READ_WRITE_TOKEN</code>) is not connected yet. Edits apply during active warm serverless instances — connect Vercel Blob in Vercel Storage for permanent cloud saves.`;
+        `<strong>Notice (Temporary Cloud Storage):</strong> Vercel Blob (<code>BLOB_READ_WRITE_TOKEN</code>) is not connected yet. Connect Vercel Blob in Vercel Storage so logo, theme, PDF menu, and password edits persist permanently across deployments.`;
       els.storageBanner.hidden = false;
     } else if (supState.storageMode === "vercel-blob") {
       els.storageBanner.innerHTML =
-        `<strong>Cloud Database Connected:</strong> Vercel Blob storage is active. Logo, theme, menu, and photo changes persist permanently.`;
+        `<strong>Cloud Database Connected:</strong> Vercel Blob encrypted storage active. All edits sync permanently to <code>www.desianddelicious.com</code>.`;
       els.storageBanner.hidden = false;
     } else {
       els.storageBanner.hidden = true;
@@ -271,6 +281,7 @@
     renderMenuManager();
     renderImageLibrary();
     renderShowcaseEditors();
+    renderInquiries();
   }
 
   function renderOverview() {
@@ -283,9 +294,9 @@
       <div class="stat-card"><div class="stat-label">Menu Dishes</div><div class="stat-value">${m.items.length}</div></div>
       <div class="stat-card"><div class="stat-label">Categories</div><div class="stat-value">${m.categories.length}</div></div>
       <div class="stat-card"><div class="stat-label">Gallery Photos</div><div class="stat-value">${(m.gallery || []).length}</div></div>
-      <div class="stat-card"><div class="stat-label">Uploaded Library</div><div class="stat-value">${supState.images.length}</div></div>
-      <div class="stat-card"><div class="stat-label">Hero Slides</div><div class="stat-value">${(m.heroSlides || []).length}</div></div>
-      <div class="stat-card"><div class="stat-label">Orders Recorded</div><div class="stat-value">${supState.orders.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Photos Library</div><div class="stat-value">${supState.images.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Orders Logged</div><div class="stat-value">${supState.orders.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Inquiries</div><div class="stat-value">${supState.inquiries.length}</div></div>
     `;
   }
 
@@ -355,26 +366,23 @@
       return it.name.toLowerCase().includes(q) || (it.description || "").toLowerCase().includes(q);
     });
 
-    els.admMenuTableBody.innerHTML = filtered.map((it) => {
-      const priceDisplay = it.sizes ? `M: ₹${it.sizes.M} / L: ₹${it.sizes.L}` : `₹${it.price}`;
-      return `
-        <tr>
-          <td><img src="${esc(it.image)}" alt="" class="thumb-sm" /></td>
-          <td>
-            <strong>${esc(it.name)}</strong>
-            ${it.description ? `<div style="font-size:0.74rem;color:var(--text-muted);">${esc(it.description)}</div>` : ""}
-          </td>
-          <td>${esc(catMap.get(it.categoryId) || it.categoryId)}</td>
-          <td><strong>${esc(priceDisplay)}</strong></td>
-          <td>
-            <div style="display:flex;gap:0.4rem;">
-              <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" data-edit-dish="${esc(it.id)}">Edit</button>
-              <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-del-dish="${esc(it.id)}">Delete</button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join("");
+    els.admMenuTableBody.innerHTML = filtered.map((it) => `
+      <tr>
+        <td><img src="${esc(it.image)}" alt="" class="thumb-sm" /></td>
+        <td>
+          <strong>${esc(it.name)}</strong>
+          ${it.description ? `<div style="font-size:0.74rem;color:var(--text-muted);">${esc(it.description)}</div>` : ""}
+        </td>
+        <td>${esc(catMap.get(it.categoryId) || it.categoryId)}</td>
+        <td><strong>${esc(formatItemPriceDisplay(it))}</strong></td>
+        <td>
+          <div style="display:flex;gap:0.4rem;">
+            <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" data-edit-dish="${esc(it.id)}">Edit</button>
+            <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-del-dish="${esc(it.id)}">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
 
     els.admCatTableBody.innerHTML = cats.map((c) => {
       const count = supState.menu.items.filter((i) => i.categoryId === c.id).length;
@@ -475,6 +483,217 @@
     `).join("");
   }
 
+  function renderInquiries() {
+    if (!els.supInquiriesContainer) return;
+    if (supState.inquiries.length === 0) {
+      els.supInquiriesContainer.innerHTML = `<p style="color:var(--text-muted); margin:0;">No customer inquiries yet.</p>`;
+      return;
+    }
+    els.supInquiriesContainer.innerHTML = `
+      <table class="adm-table">
+        <thead><tr><th>ID &amp; Time</th><th>Name &amp; Phone</th><th>Message</th><th>Action</th></tr></thead>
+        <tbody>
+          ${supState.inquiries.map((q) => `
+            <tr>
+              <td>
+                <strong>${esc(q.inquiryId)}</strong>
+                <div style="font-size:0.72rem;color:var(--text-muted);">${esc(q.createdAtDisplay || (q.createdAt || "").slice(0, 16).replace("T", " "))}</div>
+              </td>
+              <td><strong>${esc(q.name)}</strong><br /><span>${esc(q.phone)}</span></td>
+              <td>${esc(q.message)}</td>
+              <td><button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-del-inq="${esc(q.inquiryId)}">Dismiss</button></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  /* ========================================================================
+     PDF Menu Parser (Extracts Single & Half/Full Dish Lines + Category Hints)
+     ======================================================================== */
+  function normalizeName(str) {
+    return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  const CATEGORY_KEYWORDS = [
+    { match: /DOSA|UTTAPAM/i, catId: "dosas-uttapams" },
+    { match: /SOUTH SPECIALS/i, catId: "south-specials" },
+    { match: /APPETIZER|CHOTI BHOOKH/i, catId: "appetizers" },
+    { match: /THALI|EXTRA/i, catId: "indian-thali" },
+    { match: /INDIAN BREADS|ROTI|PARANTHA/i, catId: "indian-breads" },
+    { match: /RICE BOWLS/i, catId: "rice-bowls" },
+    { match: /^RICE$|JEERA RICE|BIRYANI/i, catId: "rice" },
+    { match: /DAL SPECIALS|ALOO DELIGHTS|CLASSIC VEG|CURRIES/i, catId: "curries" },
+    { match: /PANEER SPECIALS|MUSHROOM/i, catId: "paneer-mushrooms" },
+    { match: /BEVERAGES|MOJITO|KRUSHER/i, catId: "beverages" }
+  ];
+
+  function detectCategoryHint(text, fallbackCatId) {
+    for (const rule of CATEGORY_KEYWORDS) {
+      if (rule.match.test(text)) return rule.catId;
+    }
+    return fallbackCatId;
+  }
+
+  function toTitleCase(str) {
+    return str
+      .toLowerCase()
+      .replace(/(^|\s|\/|\()([a-z])/g, (_, pre, ch) => pre + ch.toUpperCase())
+      .replace(/\bD\s*&\s*D\b/gi, "D & D")
+      .replace(/\b(Pcs|Kg|Ml)\b/gi, (m) => m[0].toUpperCase() + m.slice(1).toLowerCase());
+  }
+
+  function parseMenuTextLines(lines) {
+    const existingByName = new Map();
+    (supState.menu?.items || []).forEach((it) => {
+      existingByName.set(normalizeName(it.name), it);
+    });
+    const catDefaults = new Map();
+    (supState.menu?.categories || []).forEach((c) => {
+      catDefaults.set(c.id, c.image);
+    });
+
+    const parsed = [];
+    const seenKeys = new Set();
+    let activeCat = supState.menu?.categories?.[0]?.id || "dosas-uttapams";
+
+    for (const rawLine of lines) {
+      const line = rawLine.replace(/\s+/g, " ").replace(/^[*\u2022\-]+\s*/, "").trim();
+      if (!line || line.length < 3) continue;
+
+      // Update category hint when heading appears
+      if (!/\d{2,3}$/.test(line)) {
+        activeCat = detectCategoryHint(line, activeCat);
+        continue;
+      }
+
+      // Match "<Dish Name> <HalfPrice> <FullPrice>" OR "<Dish Name> <SinglePrice>"
+      const twoPrices = line.match(/^([A-Za-z0-9\s&()\/.'-]+?)\s+(\d{2,3})\s+(\d{2,3})$/);
+      const onePrice = !twoPrices ? line.match(/^([A-Za-z0-9\s&()\/.'-]+?)\s+(\d{2,3})$/) : null;
+      if (!twoPrices && !onePrice) continue;
+
+      const rawTitle = (twoPrices ? twoPrices[1] : onePrice[1]).replace(/^[*\s]+|\s+$/g, "");
+      if (rawTitle.length < 3 || /^Rs\b/i.test(rawTitle) || /FREE Delivery/i.test(rawTitle)) continue;
+
+      const norm = normalizeName(rawTitle);
+      if (seenKeys.has(norm)) continue;
+      seenKeys.add(norm);
+
+      const matched = existingByName.get(norm);
+      const categoryId = matched ? matched.categoryId : activeCat;
+      const image = matched ? matched.image : (catDefaults.get(categoryId) || "assets/images/hero-feast.jpg");
+
+      if (twoPrices) {
+        const p1 = Number(twoPrices[2]);
+        const p2 = Number(twoPrices[3]);
+        if (p1 < 5 || p2 < 5 || p1 > 2500 || p2 > 2500) continue;
+        parsed.push({
+          include: true,
+          id: matched ? matched.id : `pdf-${Date.now()}-${parsed.length}`,
+          name: matched ? matched.name : toTitleCase(rawTitle),
+          categoryId,
+          sizes: { Half: p1, Full: p2 },
+          description: matched?.description || "",
+          popular: Boolean(matched?.popular || /^\*/.test(rawLine.trim())),
+          image,
+          isExisting: Boolean(matched),
+          oldDisplay: matched ? formatItemPriceDisplay(matched) : "New Dish"
+        });
+      } else {
+        const p = Number(onePrice[2]);
+        if (p < 5 || p > 2500) continue;
+        parsed.push({
+          include: true,
+          id: matched ? matched.id : `pdf-${Date.now()}-${parsed.length}`,
+          name: matched ? matched.name : toTitleCase(rawTitle),
+          categoryId,
+          price: p,
+          description: matched?.description || "",
+          popular: Boolean(matched?.popular || /^\*/.test(rawLine.trim())),
+          image,
+          isExisting: Boolean(matched),
+          oldDisplay: matched ? formatItemPriceDisplay(matched) : "New Dish"
+        });
+      }
+    }
+    return parsed;
+  }
+
+  function renderPdfPreview(items) {
+    supState.parsedPdfItems = items;
+    if (!items || items.length === 0) {
+      els.pdfPreviewWrap.hidden = true;
+      toast("No dish prices matched in PDF text. Try pasting menu lines or editing manually.");
+      return;
+    }
+
+    const cats = supState.menu?.categories || [];
+    els.pdfPreviewSummary.textContent = `Extracted ${items.length} menu dishes with prices (${items.filter((i) => i.isExisting).length} matched existing, ${items.filter((i) => !i.isExisting).length} new).`;
+    els.pdfPreviewBody.innerHTML = items.map((it, idx) => `
+      <tr data-pdf-row="${idx}">
+        <td><input type="checkbox" class="pdf-inc" ${it.include ? "checked" : ""} /></td>
+        <td>
+          <input type="text" class="adm-input pdf-name" value="${esc(it.name)}" />
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;">Previous: ${esc(it.oldDisplay)}</div>
+        </td>
+        <td>
+          <select class="adm-select pdf-cat">
+            ${cats.map((c) => `<option value="${esc(c.id)}" ${c.id === it.categoryId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+          </select>
+        </td>
+        <td>
+          ${it.sizes
+            ? `<div style="display:flex;gap:0.35rem;"><input type="number" class="adm-input pdf-p1" style="width:82px;" value="${it.sizes.Half}" placeholder="Half" /><input type="number" class="adm-input pdf-p2" style="width:82px;" value="${it.sizes.Full}" placeholder="Full" /></div>`
+            : `<input type="number" class="adm-input pdf-price" style="width:95px;" value="${it.price}" />`}
+        </td>
+        <td>
+          <select class="adm-select pdf-img">${buildImageOptionsHtml(it.image)}</select>
+        </td>
+      </tr>
+    `).join("");
+
+    els.pdfPreviewWrap.hidden = false;
+  }
+
+  async function extractLinesFromPdfFile(file) {
+    if (!window.pdfjsLib) {
+      throw new Error("PDF engine not loaded yet — check internet or paste menu text below.");
+    }
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const allLines = [];
+
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      // Group text fragments into rows by rounded Y coordinate so multi-column PDFs stay ordered
+      const rowsByY = new Map();
+      for (const item of tc.items) {
+        const str = (item.str || "").trim();
+        if (!str) continue;
+        const y = Math.round(item.transform[5] / 5) * 5;
+        const x = item.transform[4];
+        if (!rowsByY.has(y)) rowsByY.set(y, []);
+        rowsByY.get(y).push({ x, str });
+      }
+      const ys = Array.from(rowsByY.keys()).sort((a, b) => b - a);
+      for (const y of ys) {
+        const chunks = rowsByY.get(y).sort((a, b) => a.x - b.x);
+        allLines.push(chunks.map((c) => c.str).join(" "));
+      }
+    }
+    return allLines;
+  }
+
+  function togglePricingRows(mode) {
+    els.singlePriceRow.hidden = mode !== "single";
+    els.portionPriceRow.hidden = mode !== "portion";
+    els.pizzaPriceRow.hidden = mode !== "pizza";
+  }
+
   function openDishModal(dishId) {
     const isEdit = Boolean(dishId);
     const dish = isEdit ? supState.menu.items.find((i) => i.id === dishId) : null;
@@ -487,22 +706,26 @@
       els.dishNameInput.value = dish.name;
       els.dishCategoryInput.value = dish.categoryId;
       els.dishDescInput.value = dish.description || "";
-      const isPizza = Boolean(dish.sizes);
-      els.dishPricingType.value = isPizza ? "pizza" : "single";
-      els.singlePriceRow.hidden = isPizza;
-      els.pizzaPriceRow.hidden = !isPizza;
-      els.dishPriceInput.value = isPizza ? "" : dish.price;
-      els.dishPriceMInput.value = isPizza ? dish.sizes.M : "";
-      els.dishPriceLInput.value = isPizza ? dish.sizes.L : "";
+      const mode = dish.sizes
+        ? (dish.sizes.Half !== undefined || dish.sizes.Full !== undefined ? "portion" : "pizza")
+        : "single";
+      els.dishPricingType.value = mode;
+      togglePricingRows(mode);
+      els.dishPriceInput.value = mode === "single" ? dish.price : "";
+      els.dishPriceHalfInput.value = mode === "portion" ? (dish.sizes.Half || "") : "";
+      els.dishPriceFullInput.value = mode === "portion" ? (dish.sizes.Full || "") : "";
+      els.dishPriceMInput.value = mode === "pizza" ? (dish.sizes.M || "") : "";
+      els.dishPriceLInput.value = mode === "pizza" ? (dish.sizes.L || "") : "";
       els.dishImagePreview.src = dish.image;
     } else {
       els.dishIdInput.value = "";
       els.dishNameInput.value = "";
       els.dishDescInput.value = "";
       els.dishPricingType.value = "single";
-      els.singlePriceRow.hidden = false;
-      els.pizzaPriceRow.hidden = true;
+      togglePricingRows("single");
       els.dishPriceInput.value = "";
+      els.dishPriceHalfInput.value = "";
+      els.dishPriceFullInput.value = "";
       els.dishPriceMInput.value = "";
       els.dishPriceLInput.value = "";
       els.dishImagePreview.src = els.dishImageSelect.value;
@@ -585,7 +808,7 @@
         const preset = THEME_PRESETS[idx];
         if (preset) {
           setThemeInputs(preset.colors);
-          toast(`Loaded preset "${preset.name}" — click Save Theme Live to apply`);
+          toast(`Loaded preset "${preset.name}" — click Save Theme Live`);
         }
         return;
       }
@@ -637,7 +860,83 @@
       if (remGal) {
         supState.menu.gallery.splice(Number(remGal.getAttribute("data-remove-gal")), 1);
         renderShowcaseEditors();
+        return;
       }
+
+      const delInq = e.target.closest("[data-del-inq]");
+      if (delInq) {
+        await api(`/api/super-admin/inquiries?id=${encodeURIComponent(delInq.getAttribute("data-del-inq"))}`, { method: "DELETE" });
+        await loadAllSuperData();
+        toast("Inquiry dismissed");
+      }
+    });
+
+    // PDF Menu Import handlers
+    els.parsePdfBtn.addEventListener("click", async () => {
+      const file = els.pdfMenuInput.files?.[0];
+      if (!file) { toast("Select a PDF file first"); return; }
+      els.pdfParseStatus.textContent = "Reading PDF pages...";
+      try {
+        const lines = await extractLinesFromPdfFile(file);
+        const items = parseMenuTextLines(lines);
+        els.pdfParseStatus.textContent = `Parsed ${lines.length} text lines -> ${items.length} menu dishes found.`;
+        renderPdfPreview(items);
+      } catch (err) {
+        els.pdfParseStatus.textContent = err.message || "PDF parse failed";
+        toast(err.message);
+      }
+    });
+
+    els.parsePastedMenuBtn.addEventListener("click", () => {
+      const text = els.rawMenuPasteBox.value || "";
+      const items = parseMenuTextLines(text.split(/\r?\n/));
+      els.pdfParseStatus.textContent = `Parsed pasted lines -> ${items.length} dishes found.`;
+      renderPdfPreview(items);
+    });
+
+    els.publishPdfMenuBtn.addEventListener("click", async () => {
+      const rows = Array.from(els.pdfPreviewBody.querySelectorAll("[data-pdf-row]"));
+      const selectedItems = [];
+      rows.forEach((row) => {
+        if (!row.querySelector(".pdf-inc")?.checked) return;
+        const idx = Number(row.getAttribute("data-pdf-row"));
+        const base = supState.parsedPdfItems[idx];
+        const name = row.querySelector(".pdf-name").value.trim();
+        const categoryId = row.querySelector(".pdf-cat").value;
+        const image = row.querySelector(".pdf-img").value;
+        const nextItem = { id: base.id, categoryId, name, image };
+        if (base.description) nextItem.description = base.description;
+        if (base.popular) nextItem.popular = true;
+        if (base.sizes) {
+          nextItem.sizes = {
+            Half: Number(row.querySelector(".pdf-p1").value),
+            Full: Number(row.querySelector(".pdf-p2").value)
+          };
+        } else {
+          nextItem.price = Number(row.querySelector(".pdf-price").value);
+        }
+        selectedItems.push(nextItem);
+      });
+
+      if (selectedItems.length === 0) {
+        toast("Select at least one dish to publish");
+        return;
+      }
+
+      const mode = els.pdfMergeMode.value;
+      let finalItems = selectedItems;
+      if (mode === "merge") {
+        const byId = new Map((supState.menu.items || []).map((i) => [i.id, i]));
+        selectedItems.forEach((it) => byId.set(it.id, it));
+        finalItems = Array.from(byId.values());
+      }
+
+      await api("/api/super-admin/menu/bulk", {
+        method: "PUT",
+        body: JSON.stringify({ items: finalItems })
+      });
+      await loadAllSuperData();
+      toast(`Published ${finalItems.length} dishes live to website!`);
     });
 
     // Logo select & upload
@@ -705,7 +1004,7 @@
     els.themeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        const themePayload = Object.assign({}, supState.menu.config?.theme || DEFAULT_THEME);
+        const themePayload = {};
         COLOR_INPUT_PAIRS.forEach(([key, , hexId]) => {
           themePayload[key] = document.getElementById(hexId).value.trim();
         });
@@ -722,19 +1021,12 @@
     els.closeDishModalBtn.addEventListener("click", () => { els.dishModalBackdrop.hidden = true; });
     els.closeCatModalBtn.addEventListener("click", () => { els.catModalBackdrop.hidden = true; });
 
-    els.dishPricingType.addEventListener("change", () => {
-      const isPizza = els.dishPricingType.value === "pizza";
-      els.singlePriceRow.hidden = isPizza;
-      els.pizzaPriceRow.hidden = !isPizza;
-    });
-
-    els.dishImageSelect.addEventListener("change", () => {
-      els.dishImagePreview.src = els.dishImageSelect.value;
-    });
+    els.dishPricingType.addEventListener("change", () => togglePricingRows(els.dishPricingType.value));
+    els.dishImageSelect.addEventListener("change", () => { els.dishImagePreview.src = els.dishImageSelect.value; });
 
     els.dishForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const isPizza = els.dishPricingType.value === "pizza";
+      const mode = els.dishPricingType.value;
       const payload = {
         id: els.dishIdInput.value || undefined,
         name: els.dishNameInput.value.trim(),
@@ -742,7 +1034,9 @@
         description: els.dishDescInput.value.trim(),
         image: els.dishImageSelect.value
       };
-      if (isPizza) {
+      if (mode === "portion") {
+        payload.sizes = { Half: Number(els.dishPriceHalfInput.value), Full: Number(els.dishPriceFullInput.value) };
+      } else if (mode === "pizza") {
         payload.sizes = { M: Number(els.dishPriceMInput.value), L: Number(els.dishPriceLInput.value) };
       } else {
         payload.price = Number(els.dishPriceInput.value);
@@ -833,7 +1127,7 @@
     els.addGalleryItemBtn.addEventListener("click", () => {
       supState.menu.gallery.push({
         title: "Delicious Veg Dish",
-        category: "Cafe",
+        category: "D&D Kitchen",
         src: supState.images[0]?.path || "assets/images/hero-feast.jpg",
         tall: false
       });
@@ -870,6 +1164,25 @@
       });
       await loadAllSuperData();
       toast("Brand & delivery settings saved!");
+    });
+
+    // Change Admin Panel Password (by Super Admin anytime)
+    els.superChangeAdminPwForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const newPassword = document.getElementById("apwNew").value;
+      const confirmPassword = document.getElementById("apwConfirm").value;
+      if (newPassword !== confirmPassword) {
+        toast("Admin password and confirmation do not match");
+        return;
+      }
+      try {
+        await api("/api/super-admin/change-admin-password", {
+          method: "POST",
+          body: JSON.stringify({ newPassword })
+        });
+        els.superChangeAdminPwForm.reset();
+        toast("Admin Panel password updated by Super Admin!");
+      } catch (err) { toast(err.message); }
     });
 
     els.superChangePwForm.addEventListener("submit", async (e) => {

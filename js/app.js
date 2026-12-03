@@ -29,7 +29,7 @@
   };
 
   const state = {
-    activeCategory: "breakfast",
+    activeCategory: CATEGORIES[0]?.id || "all",
     searchQuery: "",
     pizzaSizes: {},
     cart: loadCart(),
@@ -37,8 +37,33 @@
     heroSlideIdx: 0
   };
 
+  function getDefaultSize(item) {
+    if (!item || !item.sizes || typeof item.sizes !== "object") return null;
+    const keys = Object.keys(item.sizes);
+    return keys.length > 0 ? keys[0] : null;
+  }
+
+  function getSelectedSize(item) {
+    if (!item || !item.sizes) return null;
+    const saved = state.pizzaSizes[item.id];
+    if (saved && Object.prototype.hasOwnProperty.call(item.sizes, saved)) return saved;
+    return getDefaultSize(item);
+  }
+
+  function formatSizeLabel(sizeKey) {
+    const labels = { M: "Medium (M)", L: "Large (L)", Half: "Half", Full: "Full" };
+    return labels[sizeKey] || sizeKey;
+  }
+
+  function formatAllSizesPrice(sizes) {
+    return Object.entries(sizes)
+      .map(([k, v]) => `₹${v} (${k})`)
+      .join(" / ");
+  }
+
   MENU_ITEMS.forEach((item) => {
-    if (item.sizes) state.pizzaSizes[item.id] = "M";
+    const def = getDefaultSize(item);
+    if (def) state.pizzaSizes[item.id] = def;
   });
 
   const els = {
@@ -151,7 +176,9 @@
   }
 
   function getItemPrice(item, size) {
-    return item.sizes ? item.sizes[size || "M"] : item.price;
+    if (!item.sizes) return item.price;
+    const key = size && Object.prototype.hasOwnProperty.call(item.sizes, size) ? size : getDefaultSize(item);
+    return key ? item.sizes[key] : item.price;
   }
 
   let toastTimer = null;
@@ -380,9 +407,9 @@
       const item = ITEM_MAP.get(id);
       if (!item) return "";
       const cat = CATEGORY_MAP.get(item.categoryId);
-      const activeSize = item.sizes ? (state.pizzaSizes[item.id] || "M") : null;
+      const activeSize = getSelectedSize(item);
       const priceText = item.sizes
-        ? `₹${item.sizes.M} (M) / ₹${item.sizes.L} (L)`
+        ? formatAllSizesPrice(item.sizes)
         : `₹${item.price}`;
 
       return `
@@ -510,7 +537,7 @@
     const card = els.menuGrid.querySelector(`.menu-card[data-card-id="${itemId}"]`);
     if (!card) return;
 
-    const selectedSize = item.sizes ? (state.pizzaSizes[item.id] || "M") : null;
+    const selectedSize = getSelectedSize(item);
     if (item.sizes) {
       card.querySelectorAll(".size-option-btn").forEach((btn) => {
         btn.classList.toggle("is-selected", btn.getAttribute("data-size") === selectedSize);
@@ -547,29 +574,27 @@
 
     els.menuGrid.innerHTML = items.map((item) => {
       const cat = CATEGORY_MAP.get(item.categoryId);
-      const isPizza = Boolean(item.sizes);
-      const selectedSize = isPizza ? (state.pizzaSizes[item.id] || "M") : null;
+      const hasSizes = Boolean(item.sizes && Object.keys(item.sizes).length > 0);
+      const selectedSize = getSelectedSize(item);
 
-      const sizePickerHtml = isPizza
+      const sizePickerHtml = hasSizes
         ? `
-          <div class="pizza-size-picker" role="group" aria-label="Select size for ${escapeHtml(item.name)}">
-            <button type="button" class="size-option-btn ${selectedSize === "M" ? "is-selected" : ""}" data-pizza-id="${escapeHtml(item.id)}" data-size="M">
-              <span>Medium (M)</span>
-              <span>₹${item.sizes.M}</span>
-            </button>
-            <button type="button" class="size-option-btn ${selectedSize === "L" ? "is-selected" : ""}" data-pizza-id="${escapeHtml(item.id)}" data-size="L">
-              <span>Large (L)</span>
-              <span>₹${item.sizes.L}</span>
-            </button>
+          <div class="pizza-size-picker" role="group" aria-label="Select portion for ${escapeHtml(item.name)}">
+            ${Object.entries(item.sizes).map(([sizeKey, sizePrice]) => `
+              <button type="button" class="size-option-btn ${selectedSize === sizeKey ? "is-selected" : ""}" data-pizza-id="${escapeHtml(item.id)}" data-size="${escapeHtml(sizeKey)}">
+                <span>${escapeHtml(formatSizeLabel(sizeKey))}</span>
+                <span>₹${sizePrice}</span>
+              </button>
+            `).join("")}
           </div>
         `
         : "";
 
       return `
-        <article class="menu-card ${isPizza ? "menu-card--pizza" : ""}" data-card-id="${escapeHtml(item.id)}">
+        <article class="menu-card ${hasSizes ? "menu-card--pizza" : ""}" data-card-id="${escapeHtml(item.id)}">
           <div class="menu-card-media">
             ${renderMediaHTML(item, item.name)}
-            <span class="menu-card-cat-tag">${escapeHtml(cat ? cat.name : "")}</span>
+            <span class="menu-card-cat-tag">${escapeHtml(item.popular ? "★ Popular" : (cat ? cat.name : ""))}</span>
             <span class="menu-card-veg-badge" title="100% Pure Vegetarian">
               <span class="veg-symbol" aria-hidden="true"></span>
             </span>
@@ -654,7 +679,7 @@
       <div class="cart-row">
         <div>
           <div class="cart-row-name">
-            ${escapeHtml(item.name)}${size ? ` (${size === "M" ? "Medium" : "Large"})` : ""}
+            ${escapeHtml(item.name)}${size ? ` (${escapeHtml(formatSizeLabel(size))})` : ""}
           </div>
           <div class="cart-row-meta">₹${unitPrice} &times; ${qty} = <strong>₹${lineTotal}</strong></div>
         </div>
@@ -1152,7 +1177,7 @@
         const id = heroAdd.getAttribute("data-hero-add");
         const item = ITEM_MAP.get(id);
         if (item) {
-          const size = item.sizes ? (state.pizzaSizes[id] || "M") : null;
+          const size = getSelectedSize(item);
           updateCartQty(id, size, 1);
           showToast(`Added ${item.name}${size ? ` (${size})` : ""}`);
         }
@@ -1170,7 +1195,7 @@
         const id = quickAdd.getAttribute("data-quick-add");
         const item = ITEM_MAP.get(id);
         if (item) {
-          const size = item.sizes ? (state.pizzaSizes[id] || "M") : null;
+          const size = getSelectedSize(item);
           updateCartQty(id, size, 1);
           showToast(`Added ${item.name}${size ? ` (${size})` : ""} to your order`);
         }
@@ -1311,7 +1336,10 @@
       CATEGORY_MAP = new Map(CATEGORIES.map((c) => [c.id, c]));
       ITEM_MAP = new Map(MENU_ITEMS.map((item) => [item.id, item]));
       MENU_ITEMS.forEach((item) => {
-        if (item.sizes && !state.pizzaSizes[item.id]) state.pizzaSizes[item.id] = "M";
+        const def = getDefaultSize(item);
+        if (def && (!state.pizzaSizes[item.id] || !Object.prototype.hasOwnProperty.call(item.sizes, state.pizzaSizes[item.id]))) {
+          state.pizzaSizes[item.id] = def;
+        }
       });
 
       if (state.activeCategory !== "all" && !CATEGORY_MAP.has(state.activeCategory)) {

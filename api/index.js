@@ -281,6 +281,21 @@ function formatIstDateTime(date) {
   }
 }
 
+function applyCorsHeaders(req, res) {
+  const origin = req.headers.origin || "";
+  const allowed =
+    /^https:\/\/([a-z0-9-]+\.)?desianddelicious\.com$/i.test(origin) ||
+    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  if (allowed) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Admin-Token, X-Super-Token");
+}
+
 function sendJson(res, status, data, extraHeaders = {}) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -409,6 +424,7 @@ module.exports = async (req, res) => {
       ? `/api/${routeParam.replace(/^\/+/, "")}`
       : urlObj.pathname;
     const method = (req.method || "GET").toUpperCase();
+    applyCorsHeaders(req, res);
 
     if (method === "OPTIONS") {
       res.statusCode = 204;
@@ -494,11 +510,13 @@ module.exports = async (req, res) => {
 
         let size = null;
         let unitPrice = 0;
-        if (item.sizes) {
-          const reqSize = String(reqItem.size || "M").toUpperCase();
-          if (reqSize !== "M" && reqSize !== "L") return sendJson(res, 400, { error: "Invalid pizza size." });
-          size = reqSize;
-          unitPrice = Number(item.sizes[size]);
+        if (item.sizes && typeof item.sizes === "object" && Object.keys(item.sizes).length > 0) {
+          const sizeKeys = Object.keys(item.sizes);
+          const reqSizeRaw = String(reqItem.size || sizeKeys[0]).trim();
+          const matchedKey = sizeKeys.find((k) => k.toLowerCase() === reqSizeRaw.toLowerCase());
+          if (!matchedKey) return sendJson(res, 400, { error: `Invalid portion/size for ${item.name}.` });
+          size = matchedKey;
+          unitPrice = Number(item.sizes[matchedKey]);
         } else {
           unitPrice = Number(item.price);
         }
@@ -556,7 +574,7 @@ module.exports = async (req, res) => {
       return sendJson(res, 201, inqRecord);
     }
 
-    // --- ADMIN AUTH & PROTECTED ROUTES (ORDER HISTORY + PASSWORD SECURITY) ---
+    // --- ADMIN AUTH & PROTECTED ROUTES (ORDER HISTORY & ORDER CANCELLATION ONLY) ---
     if (routePath.startsWith("/api/admin/")) {
       const authHandled = await handleRoleAuthLifecycle(req, res, routePath, method, "admin", "/api/admin");
       if (authHandled !== null) return authHandled;
@@ -565,15 +583,10 @@ module.exports = async (req, res) => {
         return sendJson(res, 401, { error: "Admin authentication required." });
       }
 
-      if (routePath === "/api/admin/change-password" && method === "POST") {
-        return await handleRoleChangePassword(req, res, "admin");
-      }
-
       if (routePath === "/api/admin/overview" && method === "GET") {
-        const [orders, inquiries] = await Promise.all([getOrders(), getInquiries()]);
+        const orders = await getOrders();
         return sendJson(res, 200, {
           orders,
-          inquiries,
           blobConnected: isBlobConfigured(),
           storageMode: getStorageMode()
         });
@@ -582,24 +595,30 @@ module.exports = async (req, res) => {
       if (routePath === "/api/admin/orders" && method === "PUT") {
         const body = await readBody(req);
         const orders = await getOrders();
+        const nextStatus = String(body.status || "").trim();
+        const cancelReason = body.cancelReason ? String(body.cancelReason).trim() : "";
+        let updatedOrder = null;
         for (const o of orders) {
-          if (o.orderId === body.orderId) o.status = String(body.status);
+          if (o.orderId === body.orderId) {
+            o.status = nextStatus;
+            if (nextStatus === "Cancelled") {
+              const now = new Date();
+              o.cancelledAt = now.toISOString();
+              o.cancelledAtDisplay = formatIstDateTime(now);
+              if (cancelReason) o.cancelReason = cancelReason;
+            }
+            updatedOrder = o;
+          }
         }
+        if (!updatedOrder) return sendJson(res, 404, { error: "Order not found." });
         await saveOrders(orders);
-        return sendJson(res, 200, { ok: true });
-      }
-
-      if (routePath === "/api/admin/inquiries" && method === "DELETE") {
-        const id = urlObj.searchParams.get("id");
-        const inqs = (await getInquiries()).filter((q) => q.inquiryId !== id);
-        await saveInquiries(inqs);
-        return sendJson(res, 200, { ok: true });
+        return sendJson(res, 200, { ok: true, order: updatedOrder });
       }
 
       return sendJson(res, 404, { error: "Admin endpoint not found." });
     }
 
-    // --- SUPER ADMIN AUTH & PROTECTED ROUTES (LOGO, MENU, PHOTOS, GALLERY, THEME) ---
+    // --- SUPER ADMIN AUTH & PROTECTED ROUTES (LOGO, MENU, PDF IMPORT, PHOTOS, GALLERY, THEME, ADMIN PASSWORD) ---
     if (routePath.startsWith("/api/super-admin/")) {
       const authHandled = await handleRoleAuthLifecycle(req, res, routePath, method, "super", "/api/super-admin");
       if (authHandled !== null) return authHandled;
@@ -610,6 +629,25 @@ module.exports = async (req, res) => {
 
       if (routePath === "/api/super-admin/change-password" && method === "POST") {
         return await handleRoleChangePassword(req, res, "super");
+      }
+
+      if (routePath === "/api/super-admin/change-admin-password" && method === "POST") {
+        const body = await readBody(req);
+        const next = String(body.newPassword || "");
+        if (next.length < 6) {
+          return sendJson(res, 400, { error: "New Admin password must be at least 6 characters." });
+        }
+        const newSalt = crypto.randomBytes(16).toString("base64");
+        const newHash = computeSaltedHash(newSalt, next);
+        await saveRoleAuth("admin", { salt: newSalt, passwordHash: newHash, updatedAt: new Date().toISOString() });
+        return sendJson(res, 200, { ok: true, message: "Admin panel password updated by Super Admin." });
+      }
+
+      if (routePath === "/api/super-admin/inquiries" && method === "DELETE") {
+        const id = urlObj.searchParams.get("id");
+        const inqs = (await getInquiries()).filter((q) => q.inquiryId !== id);
+        await saveInquiries(inqs);
+        return sendJson(res, 200, { ok: true });
       }
 
       if (routePath === "/api/super-admin/overview" && method === "GET") {
@@ -680,15 +718,23 @@ module.exports = async (req, res) => {
         if (name.length < 2 || !categoryId || !image) {
           return sendJson(res, 400, { error: "Dish name, category, and image are required." });
         }
-        const isPizza = Boolean(body.sizes && (body.sizes.M || body.sizes.L));
+        const cleanSizes = {};
+        if (body.sizes && typeof body.sizes === "object") {
+          for (const [k, v] of Object.entries(body.sizes)) {
+            const num = Number(v);
+            if (num > 0) cleanSizes[String(k).trim()] = num;
+          }
+        }
+        const hasSizes = Object.keys(cleanSizes).length > 0;
         const newItem = {
           id: body.id ? String(body.id) : `dish-${Date.now()}`,
           categoryId,
           name
         };
         if (description) newItem.description = description;
-        if (isPizza) {
-          newItem.sizes = { M: Number(body.sizes.M), L: Number(body.sizes.L) };
+        if (body.popular) newItem.popular = true;
+        if (hasSizes) {
+          newItem.sizes = cleanSizes;
         } else {
           const p = Number(body.price);
           if (!(p > 0)) return sendJson(res, 400, { error: "Price must be greater than 0." });
@@ -703,6 +749,22 @@ module.exports = async (req, res) => {
         else menu.items.push(newItem);
         await saveMenuData(menu);
         return sendJson(res, 200, { ok: true, item: newItem, updated });
+      }
+
+      if (routePath === "/api/super-admin/menu/bulk" && method === "PUT") {
+        const body = await readBody(req);
+        if (!Array.isArray(body.items) || body.items.length === 0) {
+          return sendJson(res, 400, { error: "At least one parsed dish item is required." });
+        }
+        const menu = await getMenuData();
+        if (Array.isArray(body.categories) && body.categories.length > 0) {
+          menu.categories = body.categories;
+        }
+        menu.items = body.items;
+        if (Array.isArray(body.specialDishIds)) menu.specialDishIds = body.specialDishIds;
+        if (Array.isArray(body.cravings) && body.cravings.length > 0) menu.cravings = body.cravings;
+        await saveMenuData(menu);
+        return sendJson(res, 200, { ok: true, itemsCount: menu.items.length, categoriesCount: menu.categories.length });
       }
 
       if (routePath === "/api/super-admin/menu/item" && method === "DELETE") {

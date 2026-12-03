@@ -18,7 +18,7 @@
     <form class="login-card" id="superLoginForm" novalidate>
       <img src="assets/images/dd-logo.jpg" alt="D&D Official Logo" class="login-logo" id="superLoginLogo" />
       <h1 class="login-title">D&amp;D Super Admin</h1>
-      <p class="login-sub">Dedicated Super Admin portal for website Logo, Menu, Dish Photos, Gallery Images, and Live Theme controls.</p>
+      <p class="login-sub">Dedicated Super Panel for Logo, Theme Colors, PDF Menu Sync, Photos, Gallery, and Admin Access Control on <strong>www.desianddelicious.com</strong>.</p>
 
       <div class="pw-wrap">
         <label for="superPasswordInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">Super Admin Password</label>
@@ -33,7 +33,7 @@
       </button>
 
       <div style="margin-top: 1.1rem;">
-        <a href="index.html" style="font-size: 0.82rem; font-weight: 600; color: var(--navy);">&larr; Return to Restaurant Website</a>
+        <a href="https://www.desianddelicious.com/" id="loginSiteLink" style="font-size: 0.82rem; font-weight: 600; color: var(--navy);">&larr; Go to www.desianddelicious.com</a>
       </div>
     </form>
   </section>
@@ -47,13 +47,13 @@
         <img src="assets/images/dd-logo.jpg" alt="D&D Logo" id="superHeaderLogo" />
         <div>
           <strong style="font-family: var(--font-heading); font-size: 1.18rem; color: var(--gold-main);">Desi &amp; Delicious Super Admin</strong>
-          <span style="display: block; font-size: 0.72rem; color: rgba(255,255,255,0.78);">Full Website Logo, Menu, Photos, Gallery &amp; Theme Control</span>
+          <span style="display: block; font-size: 0.72rem; color: rgba(255,255,255,0.78);">Integrated with www.desianddelicious.com &bull; Logo, Theme, PDF Menu &amp; Security</span>
         </div>
       </div>
 
       <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
-        <a href="index.html" target="_blank" rel="noopener" class="adm-btn adm-btn-gold adm-btn-sm">View Live Website</a>
-        <a href="admin.html" target="_blank" rel="noopener" class="adm-btn adm-btn-outline adm-btn-sm" style="color: #fff; border-color: rgba(255,255,255,0.4);">Orders Admin</a>
+        <a href="https://www.desianddelicious.com/" target="_blank" rel="noopener" id="headerSiteLink" class="adm-btn adm-btn-gold adm-btn-sm">Official Site</a>
+        <a href="https://www.desianddelicious.com/admin" target="_blank" rel="noopener" id="headerAdminLink" class="adm-btn adm-btn-outline adm-btn-sm" style="color: #fff; border-color: rgba(255,255,255,0.4);">Order Desk Admin</a>
         <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="refreshSuperBtn" style="color: #fff; border-color: rgba(245,185,27,0.5);">Refresh</button>
         <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" id="logoutBtn">Logout</button>
       </div>
@@ -64,12 +64,13 @@
 
       <nav class="admin-tabs" role="tablist" aria-label="Super Admin Sections">
         <button type="button" class="admin-tab is-active" data-tab="overview">Overview</button>
-        <button type="button" class="admin-tab" data-tab="logo">Logo &amp; Brand</button>
-        <button type="button" class="admin-tab" data-tab="theme">Theme Colors</button>
+        <button type="button" class="admin-tab" data-tab="logo">Logo &amp; Domain Brand</button>
+        <button type="button" class="admin-tab" data-tab="theme">Theme &amp; Colors</button>
+        <button type="button" class="admin-tab" data-tab="pdf">Upload PDF Menu</button>
         <button type="button" class="admin-tab" data-tab="menu">Menu &amp; Prices</button>
-        <button type="button" class="admin-tab" data-tab="images">Menu &amp; Gallery Photos</button>
+        <button type="button" class="admin-tab" data-tab="images">Photos Library</button>
         <button type="button" class="admin-tab" data-tab="showcase">Hero, Specials &amp; Gallery</button>
-        <button type="button" class="admin-tab" data-tab="security">Domain &amp; Security</button>
+        <button type="button" class="admin-tab" data-tab="security">Admin Password &amp; Inquiries</button>
       </nav>
 
       <!-- TAB 1: OVERVIEW -->
@@ -77,18 +78,18 @@
         <div class="stats-grid" id="superStats"></div>
         <div class="admin-card">
           <div class="admin-card-head">
-            <h2 class="admin-card-title">Super Admin Quick Launch</h2>
+            <h2 class="admin-card-title">Super Admin Quick Controls</h2>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
-            <button type="button" class="adm-btn adm-btn-gold" data-goto-tab="logo">Change Website Logo</button>
-            <button type="button" class="adm-btn adm-btn-navy" data-goto-tab="theme">Customize Theme</button>
-            <button type="button" class="adm-btn adm-btn-outline" data-goto-tab="menu">Edit Menu &amp; Prices</button>
-            <button type="button" class="adm-btn adm-btn-outline" data-goto-tab="images">Upload Menu &amp; Gallery Photos</button>
+            <button type="button" class="adm-btn adm-btn-gold" data-goto-tab="pdf">Upload &amp; Sync PDF Menu</button>
+            <button type="button" class="adm-btn adm-btn-navy" data-goto-tab="logo">Change Website Logo</button>
+            <button type="button" class="adm-btn adm-btn-outline" data-goto-tab="theme">Customize Theme Colors</button>
+            <button type="button" class="adm-btn adm-btn-outline" data-goto-tab="security">Change Admin Panel Password</button>
           </div>
         </div>
       </section>
 
-      <!-- TAB 2: LOGO & BRAND -->
+      <!-- TAB 2: LOGO & DOMAIN BRAND -->
       <section class="panel-section" id="tab-logo" hidden>
         <div class="admin-card">
           <div class="admin-card-head">
@@ -98,8 +99,8 @@
           <div class="logo-preview-box">
             <img id="currentLogoPreview" src="assets/images/dd-logo.jpg" alt="Current Website Logo" class="logo-preview-img" />
             <div style="flex:1; min-width:220px;">
-              <strong style="display:block; color:var(--navy); margin-bottom:0.35rem;">Live Website Logo</strong>
-              <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.65rem;">Select an existing image or upload a new logo (JPG, PNG, WEBP) to update the header, mobile drawer, favicon, and footer logo.</p>
+              <strong style="display:block; color:var(--navy); margin-bottom:0.35rem;">Live Logo on www.desianddelicious.com</strong>
+              <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.65rem;">Select an image or upload a new logo (JPG, PNG, WEBP) to update header, mobile drawer, favicon, and footer.</p>
               <div style="display:flex; flex-wrap:wrap; gap:0.55rem; align-items:center;">
                 <select id="cfgLogoSelect" class="adm-select" style="max-width:300px;"></select>
                 <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" id="saveLogoBtn">Apply Selected Logo</button>
@@ -157,14 +158,14 @@
         </div>
       </section>
 
-      <!-- TAB 3: THEME COLORS -->
+      <!-- TAB 3: THEME & COLORS -->
       <section class="panel-section" id="tab-theme" hidden>
         <div class="admin-card">
           <div class="admin-card-head">
             <h2 class="admin-card-title">Website Theme &amp; Color Palette</h2>
             <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="resetThemeBtn">Reset Default Theme</button>
           </div>
-          <p style="font-size:0.83rem; color:var(--text-muted); margin-top:0;">Choose a preset or fine-tune any color below, then click <strong>Save Theme Live</strong>.</p>
+          <p style="font-size:0.83rem; color:var(--text-muted); margin-top:0;">Choose a preset or fine-tune colors below, then click <strong>Save Theme Live</strong> to update <code>www.desianddelicious.com</code>.</p>
 
           <div class="theme-preset-grid" id="themePresetsGrid"></div>
 
@@ -180,6 +181,14 @@
             <div class="field-group">
               <label class="field-label" for="thCardBg">Card Surface</label>
               <div class="color-field"><input type="color" id="thCardBg" /><input type="text" id="thCardBgHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thGoldLight">Soft Gold Highlight</label>
+              <div class="color-field"><input type="color" id="thGoldLight" /><input type="text" id="thGoldLightHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thGoldSoft">Card Border Gold</label>
+              <div class="color-field"><input type="color" id="thGoldSoft" /><input type="text" id="thGoldSoftHex" class="adm-input" /></div>
             </div>
             <div class="field-group">
               <label class="field-label" for="thGoldMain">Primary Gold Accent</label>
@@ -201,19 +210,71 @@
               <label class="field-label" for="thTextDark">Main Text Color</label>
               <div class="color-field"><input type="color" id="thTextDark" /><input type="text" id="thTextDarkHex" class="adm-input" /></div>
             </div>
-            <div style="grid-column: 1 / -1; display:flex; gap:0.65rem; flex-wrap:wrap;">
+            <div class="field-group">
+              <label class="field-label" for="thTextMuted">Muted Text Color</label>
+              <div class="color-field"><input type="color" id="thTextMuted" /><input type="text" id="thTextMutedHex" class="adm-input" /></div>
+            </div>
+            <div style="grid-column: 1 / -1;">
               <button type="submit" class="adm-btn adm-btn-gold">Save Theme Live</button>
             </div>
           </form>
         </div>
       </section>
 
-      <!-- TAB 4: MENU & CATEGORIES -->
+      <!-- TAB 4: UPLOAD PDF MENU & LIVE SYNC -->
+      <section class="panel-section" id="tab-pdf" hidden>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Upload Menu PDF &rarr; Auto-Update Website Options</h2>
+          </div>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0;">
+            Upload an updated Desi &amp; Delicious menu PDF. It extracts dishes, prices (Single and Half/Full portions), matches existing dish photos automatically, and lets you review before publishing straight to <code>www.desianddelicious.com</code>.
+          </p>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem; margin-bottom:1rem;">
+            <input type="file" id="pdfMenuInput" accept="application/pdf,.pdf" class="adm-input" style="max-width:340px;" />
+            <button type="button" class="adm-btn adm-btn-gold" id="parsePdfBtn">Parse Uploaded PDF</button>
+            <span id="pdfParseStatus" style="font-size:0.82rem; font-weight:600; color:var(--navy);"></span>
+          </div>
+
+          <details style="margin-bottom:1rem;">
+            <summary style="cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--navy);">Or paste menu lines directly (e.g. "MASALA DOSA 90" or "MATAR PANEER 140 190")</summary>
+            <div style="margin-top:0.65rem; display:flex; flex-direction:column; gap:0.5rem;">
+              <textarea id="rawMenuPasteBox" class="adm-input" rows="5" placeholder="Paste menu lines here (one dish per line)..."></textarea>
+              <div><button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="parsePastedMenuBtn">Parse Pasted Text</button></div>
+            </div>
+          </details>
+
+          <div id="pdfPreviewWrap" hidden>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.65rem; margin-bottom:0.85rem; padding:0.75rem 1rem; background:var(--bg-secondary); border-radius:0.8rem;">
+              <strong id="pdfPreviewSummary" style="color:var(--navy); font-size:0.9rem;"></strong>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <select id="pdfMergeMode" class="adm-select" style="width:auto;">
+                  <option value="merge">Merge &amp; Update Prices (Keep unmatched existing items)</option>
+                  <option value="replace">Replace Entire Menu With Parsed PDF Items</option>
+                </select>
+                <button type="button" class="adm-btn adm-btn-gold" id="publishPdfMenuBtn">Publish Parsed Menu Live</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="adm-table">
+                <thead>
+                  <tr><th>Include</th><th>Dish Name</th><th>Category</th><th>Price / Portions (₹)</th><th>Matched Photo</th></tr>
+                </thead>
+                <tbody id="pdfPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: MENU & CATEGORIES -->
       <section class="panel-section" id="tab-menu" hidden>
         <div class="admin-card">
           <div class="admin-card-head">
             <h2 class="admin-card-title">Manage Dishes, Photos &amp; Prices</h2>
             <div style="display: flex; flex-wrap: wrap; gap: 0.55rem;">
+              <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" data-goto-tab="pdf">Import via PDF</button>
               <button type="button" class="adm-btn adm-btn-navy adm-btn-sm" id="openNewCategoryBtn">+ Add Category</button>
               <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" id="openNewDishBtn">+ Add New Dish</button>
             </div>
@@ -261,7 +322,7 @@
         </div>
       </section>
 
-      <!-- TAB 5: IMAGES & UPLOAD -->
+      <!-- TAB 6: IMAGES & UPLOAD -->
       <section class="panel-section" id="tab-images" hidden>
         <div class="admin-card">
           <div class="admin-card-head">
@@ -283,7 +344,7 @@
         </div>
       </section>
 
-      <!-- TAB 6: HERO, SPECIALS & GALLERY -->
+      <!-- TAB 7: HERO, SPECIALS & GALLERY -->
       <section class="panel-section" id="tab-showcase" hidden>
         <div class="admin-card">
           <div class="admin-card-head">
@@ -316,18 +377,35 @@
         </div>
       </section>
 
-      <!-- TAB 7: SUPER ADMIN DOMAIN & SECURITY -->
+      <!-- TAB 8: ADMIN PASSWORD CONTROL, SUPER DOMAIN & INQUIRIES -->
       <section class="panel-section" id="tab-security" hidden>
         <div class="admin-card">
           <div class="admin-card-head">
-            <h2 class="admin-card-title">Dedicated Super Domain &amp; Database Info</h2>
+            <h2 class="admin-card-title">Change Admin Panel Password (Anytime)</h2>
           </div>
-          <p style="font-size: 0.86rem; color: var(--text-dark); margin: 0 0 0.65rem;">
-            Super Admin runs separately at <code>/super-admin</code> with isolated credentials so daily order staff using <code>/admin</code> cannot alter your website Logo, Menu, Photos, Gallery, or Theme.
+          <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0;">
+            Set or reset the password used by staff to access the Order Desk Admin Panel (<code>/admin</code>). Only Super Admin can update this password.
           </p>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">
-            To serve Super Admin on a custom subdomain (such as <code>superadmin.yourdomain.com</code>), add your domain under Vercel <strong>Settings &rarr; Domains</strong> and connect Vercel Blob (<code>BLOB_READ_WRITE_TOKEN</code>) under <strong>Storage</strong> so every change persists permanently.
-          </p>
+          <form id="superChangeAdminPwForm" class="form-grid-2" style="max-width: 720px;">
+            <div class="field-group">
+              <label class="field-label" for="apwNew">New Admin Panel Password (min 6 chars)</label>
+              <input type="password" id="apwNew" class="adm-input" minlength="6" required autocomplete="new-password" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="apwConfirm">Confirm Admin Password</label>
+              <input type="password" id="apwConfirm" class="adm-input" minlength="6" required autocomplete="new-password" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <button type="submit" class="adm-btn adm-btn-gold">Update Admin Panel Password</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Customer Inquiries &amp; Messages</h2>
+          </div>
+          <div class="table-scroll" id="supInquiriesContainer"></div>
         </div>
 
         <div class="admin-card">
@@ -340,17 +418,28 @@
               <input type="password" id="spwCurrent" class="adm-input" required autocomplete="current-password" />
             </div>
             <div class="field-group">
-              <label class="field-label" for="spwNew">New Password (min 6 chars)</label>
+              <label class="field-label" for="spwNew">New Super Password (min 6 chars)</label>
               <input type="password" id="spwNew" class="adm-input" minlength="6" required autocomplete="new-password" />
             </div>
             <div class="field-group">
-              <label class="field-label" for="spwConfirm">Confirm New Password</label>
+              <label class="field-label" for="spwConfirm">Confirm New Super Password</label>
               <input type="password" id="spwConfirm" class="adm-input" minlength="6" required autocomplete="new-password" />
             </div>
             <div style="grid-column: 1 / -1;">
               <button type="submit" class="adm-btn adm-btn-navy">Update Super Admin Password</button>
             </div>
           </form>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Domain &amp; Subdomain Routing Integration</h2>
+          </div>
+          <p style="font-size: 0.84rem; color: var(--text-dark); margin: 0;">
+            Customer Site: <code>https://www.desianddelicious.com/</code> &bull;
+            Order Admin: <code>https://www.desianddelicious.com/admin</code> (or <code>admin.desianddelicious.com</code>) &bull;
+            Super Admin: <code>https://www.desianddelicious.com/super-admin</code> (or <code>superadmin.desianddelicious.com</code> / <code>super.desianddelicious.com</code>).
+          </p>
         </div>
       </section>
     </main>
@@ -378,6 +467,7 @@
             <label class="field-label" for="dishPricingType">Pricing Type</label>
             <select id="dishPricingType" class="adm-select">
               <option value="single">Single Price (₹)</option>
+              <option value="portion">Half &amp; Full Portions (₹)</option>
               <option value="pizza">Medium &amp; Large Sizes (₹)</option>
             </select>
           </div>
@@ -385,6 +475,16 @@
         <div id="singlePriceRow" class="field-group">
           <label class="field-label" for="dishPriceInput">Price (₹) *</label>
           <input type="number" id="dishPriceInput" class="adm-input" min="1" />
+        </div>
+        <div id="portionPriceRow" class="form-grid-2" hidden>
+          <div class="field-group">
+            <label class="field-label" for="dishPriceHalfInput">Half Price (₹) *</label>
+            <input type="number" id="dishPriceHalfInput" class="adm-input" min="1" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="dishPriceFullInput">Full Price (₹) *</label>
+            <input type="number" id="dishPriceFullInput" class="adm-input" min="1" />
+          </div>
         </div>
         <div id="pizzaPriceRow" class="form-grid-2" hidden>
           <div class="field-group">
@@ -439,6 +539,7 @@
   </div>
 
   <div class="adm-toast" id="admToast" role="status"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script defer src="js/super-admin.js"></script>
 </body>
 </html>
