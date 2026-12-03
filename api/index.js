@@ -1,10 +1,15 @@
 const crypto = require("crypto");
+const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { put, list, del } = require("@vercel/blob");
 const BUNDLED_MENU = require("../data/menu.json");
 
 const DATA_PREFIX = "dd-cms/";
 const UPLOADS_PREFIX = "dd-uploads/";
+const TMP_ROOT = path.join(os.tmpdir(), "dd-cms-store");
+const TMP_UPLOADS_DIR = path.join(os.tmpdir(), "dd-cms-uploads");
+
 const BUNDLED_IMAGE_FILES = [
   "cat-breakfast.jpg",
   "cat-burger-fries.jpg",
@@ -34,6 +39,50 @@ const BUNDLED_IMAGE_FILES = [
   "dish-uttapam.jpg",
   "hero-feast.jpg"
 ];
+
+const ROLE_CONFIG = {
+  admin: {
+    cookieName: "dd_admin_token",
+    headerName: "x-admin-token",
+    blobPrefix: `${DATA_PREFIX}auth/`,
+    tmpFile: "auth.json",
+    saltEnv: "ADMIN_SALT",
+    hashEnv: "ADMIN_PASSWORD_HASH",
+    defaultPassword: process.env.DEFAULT_ADMIN_PASSWORD || "DDAdmin@2026"
+  },
+  super: {
+    cookieName: "dd_super_token",
+    headerName: "x-super-token",
+    blobPrefix: `${DATA_PREFIX}super-auth/`,
+    tmpFile: "super-auth.json",
+    saltEnv: "SUPER_ADMIN_SALT",
+    hashEnv: "SUPER_ADMIN_PASSWORD_HASH",
+    defaultPassword: process.env.DEFAULT_SUPER_PASSWORD || "DDSuper@2026"
+  }
+};
+
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const THEME_KEYS = [
+  "bgPrimary",
+  "bgSecondary",
+  "cardBg",
+  "goldLight",
+  "goldSoft",
+  "goldMain",
+  "goldDeep",
+  "navy",
+  "navySecondary",
+  "textDark",
+  "textMuted"
+];
+
+function isBlobConfigured() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+function getStorageMode() {
+  return isBlobConfigured() ? "vercel-blob" : "ephemeral-tmp";
+}
 
 function getSecretKey() {
   const raw = process.env.ADMIN_SESSION_SECRET || "dd-fallback-secret-change-me";
@@ -67,102 +116,124 @@ function decryptJson(payloadStr, fallback) {
   }
 }
 
-async function readLatestBlob(keyPrefix) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
-  const { blobs } = await list({ prefix: keyPrefix });
-  if (!blobs || blobs.length === 0) return null;
-  blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-  const res = await fetch(blobs[0].url, { cache: "no-store" });
-  if (!res.ok) return null;
-  return await res.text();
+function ensureDir(dir) {
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-async function writeVersionedBlob(keyPrefix, content, contentType = "application/json") {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    throw new Error("Vercel Blob storage is not configured.");
+async function readLatestData(keyPrefix, tmpFile) {
+  if (isBlobConfigured()) {
+    const { blobs } = await list({ prefix: keyPrefix });
+    if (!blobs || blobs.length === 0) return null;
+    blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+    const res = await fetch(blobs[0].url, { cache: "no-store" });
+    if (!res.ok) return null;
+    return await res.text();
   }
-  const existing = await list({ prefix: keyPrefix });
-  const blob = await put(`${keyPrefix}v.json`, content, {
-    access: "public",
-    contentType,
-    addRandomSuffix: true
-  });
-  if (existing && existing.blobs && existing.blobs.length > 0) {
-    const oldUrls = existing.blobs.map((b) => b.url).filter((u) => u !== blob.url);
-    if (oldUrls.length > 0) {
-      del(oldUrls).catch(() => {});
+  const full = path.join(TMP_ROOT, tmpFile);
+  if (!fs.existsSync(full)) return null;
+  return fs.readFileSync(full, "utf8");
+}
+
+async function writeVersionedData(keyPrefix, tmpFile, content, contentType = "application/json") {
+  if (isBlobConfigured()) {
+    const existing = await list({ prefix: keyPrefix });
+    const blob = await put(`${keyPrefix}v.json`, content, {
+      access: "public",
+      contentType,
+      addRandomSuffix: true
+    });
+    if (existing && existing.blobs && existing.blobs.length > 0) {
+      const oldUrls = existing.blobs.map((b) => b.url).filter((u) => u !== blob.url);
+      if (oldUrls.length > 0) del(oldUrls).catch(() => {});
     }
+    return blob;
   }
-  return blob;
+  ensureDir(TMP_ROOT);
+  fs.writeFileSync(path.join(TMP_ROOT, tmpFile), content, "utf8");
+  return { url: null };
 }
 
 async function getMenuData() {
   try {
-    const raw = await readLatestBlob(`${DATA_PREFIX}menu/`);
+    const raw = await readLatestData(`${DATA_PREFIX}menu/`, "menu.json");
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch {
+    // Fall back to bundled menu snapshot
+  }
   const bundled = JSON.parse(JSON.stringify(BUNDLED_MENU));
   try {
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-      await writeVersionedBlob(`${DATA_PREFIX}menu/`, JSON.stringify(bundled));
+    if (isBlobConfigured()) {
+      await writeVersionedData(`${DATA_PREFIX}menu/`, "menu.json", JSON.stringify(bundled));
     }
-  } catch {}
+  } catch {
+    // Non-fatal warm cache error
+  }
   return bundled;
 }
 
 async function saveMenuData(menuObj) {
-  await writeVersionedBlob(`${DATA_PREFIX}menu/`, JSON.stringify(menuObj));
+  await writeVersionedData(`${DATA_PREFIX}menu/`, "menu.json", JSON.stringify(menuObj));
 }
 
 async function getOrders() {
-  const raw = await readLatestBlob(`${DATA_PREFIX}orders/`);
+  const raw = await readLatestData(`${DATA_PREFIX}orders/`, "orders.json");
   if (!raw) return [];
   return decryptJson(raw, []);
 }
 
 async function saveOrders(orders) {
-  await writeVersionedBlob(`${DATA_PREFIX}orders/`, encryptJson(orders));
+  await writeVersionedData(`${DATA_PREFIX}orders/`, "orders.json", encryptJson(orders));
 }
 
 async function getInquiries() {
-  const raw = await readLatestBlob(`${DATA_PREFIX}inquiries/`);
+  const raw = await readLatestData(`${DATA_PREFIX}inquiries/`, "inquiries.json");
   if (!raw) return [];
   return decryptJson(raw, []);
 }
 
 async function saveInquiries(inquiries) {
-  await writeVersionedBlob(`${DATA_PREFIX}inquiries/`, encryptJson(inquiries));
-}
-
-async function getAdminAuth() {
-  const raw = await readLatestBlob(`${DATA_PREFIX}auth/`);
-  if (raw) {
-    const dec = decryptJson(raw, null);
-    if (dec && dec.salt && dec.passwordHash) return dec;
-  }
-  return {
-    salt: process.env.ADMIN_SALT || "",
-    passwordHash: process.env.ADMIN_PASSWORD_HASH || ""
-  };
-}
-
-async function saveAdminAuth(authObj) {
-  await writeVersionedBlob(`${DATA_PREFIX}auth/`, encryptJson(authObj));
+  await writeVersionedData(`${DATA_PREFIX}inquiries/`, "inquiries.json", encryptJson(inquiries));
 }
 
 function computeSaltedHash(salt, password) {
   return crypto.createHash("sha256").update(`${salt}:${password}`).digest("base64");
 }
 
-function signToken() {
+async function getRoleAuth(role) {
+  const cfg = ROLE_CONFIG[role];
+  const raw = await readLatestData(cfg.blobPrefix, cfg.tmpFile);
+  if (raw) {
+    const dec = decryptJson(raw, null);
+    if (dec && dec.salt && dec.passwordHash) return dec;
+  }
+  if (process.env[cfg.saltEnv] && process.env[cfg.hashEnv]) {
+    return {
+      salt: process.env[cfg.saltEnv],
+      passwordHash: process.env[cfg.hashEnv]
+    };
+  }
+  // Initialize deterministic fallback hash from default password if no env/stored credential exists yet
+  const fallbackSalt = `dd-init-${role}-salt`;
+  return {
+    salt: fallbackSalt,
+    passwordHash: computeSaltedHash(fallbackSalt, cfg.defaultPassword)
+  };
+}
+
+async function saveRoleAuth(role, authObj) {
+  const cfg = ROLE_CONFIG[role];
+  await writeVersionedData(cfg.blobPrefix, cfg.tmpFile, encryptJson(authObj));
+}
+
+function signToken(role) {
   const exp = Date.now() + 8 * 60 * 60 * 1000;
   const nonce = crypto.randomBytes(16).toString("hex");
-  const payload = Buffer.from(JSON.stringify({ exp, nonce })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ role, exp, nonce })).toString("base64url");
   const sig = crypto.createHmac("sha256", getSecretKey()).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
 
-function verifyToken(token) {
+function verifyToken(token, expectedRole) {
   if (!token || typeof token !== "string") return false;
   const parts = token.split(".");
   if (parts.length !== 2) return false;
@@ -172,21 +243,42 @@ function verifyToken(token) {
   if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return typeof parsed.exp === "number" && Date.now() < parsed.exp;
+    return (
+      parsed.role === expectedRole &&
+      typeof parsed.exp === "number" &&
+      Date.now() < parsed.exp
+    );
   } catch {
     return false;
   }
 }
 
-function extractToken(req) {
-  const hdr = req.headers["x-admin-token"];
+function extractToken(req, role) {
+  const cfg = ROLE_CONFIG[role];
+  const hdr = req.headers[cfg.headerName];
   if (hdr) return String(hdr);
   const cookie = req.headers.cookie || "";
   for (const part of cookie.split(";")) {
     const [k, ...rest] = part.trim().split("=");
-    if (k === "dd_admin_token") return decodeURIComponent(rest.join("="));
+    if (k === cfg.cookieName) return decodeURIComponent(rest.join("="));
   }
   return "";
+}
+
+function formatIstDateTime(date) {
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true
+    }).format(date) + " IST";
+  } catch {
+    return date.toISOString();
+  }
 }
 
 function sendJson(res, status, data, extraHeaders = {}) {
@@ -223,6 +315,92 @@ function getBundledImagesList() {
   }));
 }
 
+async function listAllImages() {
+  const bundled = getBundledImagesList();
+  let uploaded = [];
+  if (isBlobConfigured()) {
+    const blobList = await list({ prefix: UPLOADS_PREFIX });
+    uploaded = (blobList.blobs || []).map((b) => ({
+      name: b.pathname.replace(UPLOADS_PREFIX, ""),
+      path: b.url,
+      sizeKB: Math.round((b.size / 1024) * 10) / 10,
+      width: 800,
+      height: 600
+    }));
+  } else if (fs.existsSync(TMP_UPLOADS_DIR)) {
+    uploaded = fs.readdirSync(TMP_UPLOADS_DIR).map((name) => {
+      const stat = fs.statSync(path.join(TMP_UPLOADS_DIR, name));
+      return {
+        name,
+        path: `/api/uploads?file=${encodeURIComponent(name)}`,
+        sizeKB: Math.round((stat.size / 1024) * 10) / 10,
+        width: 800,
+        height: 600
+      };
+    });
+  }
+  return [...uploaded, ...bundled];
+}
+
+async function handleRoleAuthLifecycle(req, res, routePath, method, role, prefix) {
+  const cfg = ROLE_CONFIG[role];
+  if (routePath === `${prefix}/login` && method === "POST") {
+    const body = await readBody(req);
+    const password = String(body.password || "");
+    if (!password) return sendJson(res, 400, { error: "Password is required." });
+
+    const auth = await getRoleAuth(role);
+    const computed = computeSaltedHash(auth.salt, password);
+    if (
+      auth.passwordHash &&
+      computed.length === auth.passwordHash.length &&
+      crypto.timingSafeEqual(Buffer.from(computed), Buffer.from(auth.passwordHash))
+    ) {
+      const token = signToken(role);
+      return sendJson(
+        res,
+        200,
+        { authenticated: true, role, token },
+        { "Set-Cookie": `${cfg.cookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800` }
+      );
+    }
+    return sendJson(res, 401, { error: "Incorrect private password." });
+  }
+
+  if (routePath === `${prefix}/logout` && method === "POST") {
+    return sendJson(
+      res,
+      200,
+      { authenticated: false },
+      { "Set-Cookie": `${cfg.cookieName}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` }
+    );
+  }
+
+  if (routePath === `${prefix}/session` && method === "GET") {
+    return sendJson(res, 200, { authenticated: verifyToken(extractToken(req, role), role), role });
+  }
+
+  return null;
+}
+
+async function handleRoleChangePassword(req, res, role) {
+  const body = await readBody(req);
+  const current = String(body.currentPassword || "");
+  const next = String(body.newPassword || "");
+  if (next.length < 6) {
+    return sendJson(res, 400, { error: "New password must be at least 6 characters." });
+  }
+  const auth = await getRoleAuth(role);
+  const currentHash = computeSaltedHash(auth.salt, current);
+  if (currentHash.length !== auth.passwordHash.length || !crypto.timingSafeEqual(Buffer.from(currentHash), Buffer.from(auth.passwordHash))) {
+    return sendJson(res, 403, { error: "Current password is incorrect." });
+  }
+  const newSalt = crypto.randomBytes(16).toString("base64");
+  const newHash = computeSaltedHash(newSalt, next);
+  await saveRoleAuth(role, { salt: newSalt, passwordHash: newHash, updatedAt: new Date().toISOString() });
+  return sendJson(res, 200, { ok: true, message: "Password updated successfully." });
+}
+
 module.exports = async (req, res) => {
   try {
     const urlObj = new URL(req.url, "https://localhost");
@@ -247,9 +425,24 @@ module.exports = async (req, res) => {
         categoriesCount: menu.categories.length,
         menuCount: menu.items.length,
         freeDeliveryThreshold: menu.config.freeDeliveryThreshold,
-        blobConnected: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+        blobConnected: isBlobConfigured(),
+        storageMode: getStorageMode(),
         timestamp: new Date().toISOString()
       });
+    }
+
+    if (routePath === "/api/uploads" && method === "GET") {
+      const rawFile = path.basename(String(urlObj.searchParams.get("file") || ""));
+      if (!rawFile) return sendJson(res, 400, { error: "Missing file name." });
+      const target = path.join(TMP_UPLOADS_DIR, rawFile);
+      if (!fs.existsSync(target)) return sendJson(res, 404, { error: "Uploaded image not found." });
+      const ext = path.extname(rawFile).toLowerCase();
+      const mimeMap = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
+      res.statusCode = 200;
+      res.setHeader("Content-Type", mimeMap[ext] || "application/octet-stream");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.end(fs.readFileSync(target));
+      return;
     }
 
     if (routePath === "/api/menu" && method === "GET") {
@@ -328,8 +521,10 @@ module.exports = async (req, res) => {
         notes,
         items: verifiedItems,
         subtotal,
-        freeDelivery: subtotal > threshold,
-        createdAt: now.toISOString()
+        freeDelivery: subtotal >= threshold,
+        storageMode: getStorageMode(),
+        createdAt: now.toISOString(),
+        createdAtDisplay: formatIstDateTime(now)
       };
 
       const orders = await getOrders();
@@ -346,12 +541,14 @@ module.exports = async (req, res) => {
       if (name.length < 2 || phone.length < 10 || message.length < 3) {
         return sendJson(res, 400, { error: "Please provide name, 10-digit phone, and message." });
       }
+      const now = new Date();
       const inqRecord = {
         inquiryId: `INQ-${Date.now()}`,
         name,
         phone,
         message,
-        createdAt: new Date().toISOString()
+        createdAt: now.toISOString(),
+        createdAtDisplay: formatIstDateTime(now)
       };
       const inqs = await getInquiries();
       inqs.push(inqRecord);
@@ -359,94 +556,86 @@ module.exports = async (req, res) => {
       return sendJson(res, 201, inqRecord);
     }
 
-    // --- ADMIN AUTH ---
-    if (routePath === "/api/admin/login" && method === "POST") {
-      const body = await readBody(req);
-      const password = String(body.password || "");
-      if (!password) return sendJson(res, 400, { error: "Password is required." });
-
-      const auth = await getAdminAuth();
-      const computed = computeSaltedHash(auth.salt, password);
-      if (auth.passwordHash && computed.length === auth.passwordHash.length && crypto.timingSafeEqual(Buffer.from(computed), Buffer.from(auth.passwordHash))) {
-        const token = signToken();
-        return sendJson(
-          res,
-          200,
-          { authenticated: true, token },
-          { "Set-Cookie": `dd_admin_token=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800` }
-        );
-      }
-      return sendJson(res, 401, { error: "Incorrect private password." });
-    }
-
-    if (routePath === "/api/admin/logout" && method === "POST") {
-      return sendJson(
-        res,
-        200,
-        { authenticated: false },
-        { "Set-Cookie": "dd_admin_token=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" }
-      );
-    }
-
-    if (routePath === "/api/admin/session" && method === "GET") {
-      return sendJson(res, 200, { authenticated: verifyToken(extractToken(req)) });
-    }
-
-    // --- PROTECTED ADMIN ROUTES ---
+    // --- ADMIN AUTH & PROTECTED ROUTES (ORDER HISTORY + PASSWORD SECURITY) ---
     if (routePath.startsWith("/api/admin/")) {
-      if (!verifyToken(extractToken(req))) {
+      const authHandled = await handleRoleAuthLifecycle(req, res, routePath, method, "admin", "/api/admin");
+      if (authHandled !== null) return authHandled;
+
+      if (!verifyToken(extractToken(req, "admin"), "admin")) {
         return sendJson(res, 401, { error: "Admin authentication required." });
       }
 
       if (routePath === "/api/admin/change-password" && method === "POST") {
-        const body = await readBody(req);
-        const current = String(body.currentPassword || "");
-        const next = String(body.newPassword || "");
-        if (next.length < 6) return sendJson(res, 400, { error: "New password must be at least 6 characters." });
-
-        const auth = await getAdminAuth();
-        if (computeSaltedHash(auth.salt, current) !== auth.passwordHash) {
-          return sendJson(res, 403, { error: "Current password is incorrect." });
-        }
-        const newSalt = crypto.randomBytes(16).toString("base64");
-        const newHash = computeSaltedHash(newSalt, next);
-        await saveAdminAuth({ salt: newSalt, passwordHash: newHash, updatedAt: new Date().toISOString() });
-        return sendJson(res, 200, { ok: true, message: "Private admin password updated." });
+        return await handleRoleChangePassword(req, res, "admin");
       }
 
       if (routePath === "/api/admin/overview" && method === "GET") {
-        const [menu, orders, inquiries, bundled, blobList] = await Promise.all([
+        const [orders, inquiries] = await Promise.all([getOrders(), getInquiries()]);
+        return sendJson(res, 200, {
+          orders,
+          inquiries,
+          blobConnected: isBlobConfigured(),
+          storageMode: getStorageMode()
+        });
+      }
+
+      if (routePath === "/api/admin/orders" && method === "PUT") {
+        const body = await readBody(req);
+        const orders = await getOrders();
+        for (const o of orders) {
+          if (o.orderId === body.orderId) o.status = String(body.status);
+        }
+        await saveOrders(orders);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (routePath === "/api/admin/inquiries" && method === "DELETE") {
+        const id = urlObj.searchParams.get("id");
+        const inqs = (await getInquiries()).filter((q) => q.inquiryId !== id);
+        await saveInquiries(inqs);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      return sendJson(res, 404, { error: "Admin endpoint not found." });
+    }
+
+    // --- SUPER ADMIN AUTH & PROTECTED ROUTES (LOGO, MENU, PHOTOS, GALLERY, THEME) ---
+    if (routePath.startsWith("/api/super-admin/")) {
+      const authHandled = await handleRoleAuthLifecycle(req, res, routePath, method, "super", "/api/super-admin");
+      if (authHandled !== null) return authHandled;
+
+      if (!verifyToken(extractToken(req, "super"), "super")) {
+        return sendJson(res, 401, { error: "Super Admin authentication required." });
+      }
+
+      if (routePath === "/api/super-admin/change-password" && method === "POST") {
+        return await handleRoleChangePassword(req, res, "super");
+      }
+
+      if (routePath === "/api/super-admin/overview" && method === "GET") {
+        const [menu, orders, inquiries, images] = await Promise.all([
           getMenuData(),
           getOrders(),
           getInquiries(),
-          Promise.resolve(getBundledImagesList()),
-          process.env.BLOB_READ_WRITE_TOKEN ? list({ prefix: UPLOADS_PREFIX }).catch(() => ({ blobs: [] })) : Promise.resolve({ blobs: [] })
+          listAllImages()
         ]);
         return sendJson(res, 200, {
           menu,
           orders,
           inquiries,
-          imageCount: bundled.length + (blobList.blobs ? blobList.blobs.length : 0)
+          images,
+          imageCount: images.length,
+          blobConnected: isBlobConfigured(),
+          storageMode: getStorageMode()
         });
       }
 
-      if (routePath === "/api/admin/images" && method === "GET") {
-        const bundled = getBundledImagesList();
-        let uploaded = [];
-        if (process.env.BLOB_READ_WRITE_TOKEN) {
-          const blobList = await list({ prefix: UPLOADS_PREFIX });
-          uploaded = (blobList.blobs || []).map((b) => ({
-            name: b.pathname.replace(UPLOADS_PREFIX, ""),
-            path: b.url,
-            sizeKB: Math.round((b.size / 1024) * 10) / 10,
-            width: 800,
-            height: 600
-          }));
-        }
-        return sendJson(res, 200, { images: [...uploaded, ...bundled] });
+      if (routePath === "/api/super-admin/images" && method === "GET") {
+        const images = await listAllImages();
+        return sendJson(res, 200, { images });
       }
 
-      if (routePath === "/api/admin/upload-image" && method === "POST") {
+      if (routePath === "/api/super-admin/upload-image" && method === "POST") {
         const body = await readBody(req);
         const rawName = String(body.filename || "");
         const dataUrl = String(body.dataUrl || "");
@@ -460,18 +649,29 @@ module.exports = async (req, res) => {
         }
         const stem = path.basename(rawName, path.extname(rawName)).replace(/[^a-zA-Z0-9_-]/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "dish-photo";
         const safeName = `${stem}-${Date.now()}.${ext}`;
-        const blob = await put(`${UPLOADS_PREFIX}${safeName}`, buf, {
-          access: "public",
-          contentType: `image/${match[1] === "jpg" ? "jpeg" : match[1]}`
-        });
+
+        if (isBlobConfigured()) {
+          const blob = await put(`${UPLOADS_PREFIX}${safeName}`, buf, {
+            access: "public",
+            contentType: `image/${match[1] === "jpg" ? "jpeg" : match[1]}`
+          });
+          return sendJson(res, 201, {
+            name: safeName,
+            path: blob.url,
+            sizeKB: Math.round((buf.length / 1024) * 10) / 10
+          });
+        }
+
+        ensureDir(TMP_UPLOADS_DIR);
+        fs.writeFileSync(path.join(TMP_UPLOADS_DIR, safeName), buf);
         return sendJson(res, 201, {
           name: safeName,
-          path: blob.url,
+          path: `/api/uploads?file=${encodeURIComponent(safeName)}`,
           sizeKB: Math.round((buf.length / 1024) * 10) / 10
         });
       }
 
-      if (routePath === "/api/admin/menu/item" && (method === "POST" || method === "PUT")) {
+      if (routePath === "/api/super-admin/menu/item" && (method === "POST" || method === "PUT")) {
         const body = await readBody(req);
         const name = String(body.name || "").trim();
         const categoryId = String(body.categoryId || "").trim();
@@ -505,7 +705,7 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true, item: newItem, updated });
       }
 
-      if (routePath === "/api/admin/menu/item" && method === "DELETE") {
+      if (routePath === "/api/super-admin/menu/item" && method === "DELETE") {
         const id = urlObj.searchParams.get("id");
         if (!id) return sendJson(res, 400, { error: "Missing item id." });
         const menu = await getMenuData();
@@ -515,7 +715,7 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true, deletedId: id });
       }
 
-      if (routePath === "/api/admin/menu/category" && method === "POST") {
+      if (routePath === "/api/super-admin/menu/category" && method === "POST") {
         const body = await readBody(req);
         const name = String(body.name || "").trim();
         if (name.length < 2) return sendJson(res, 400, { error: "Category name required." });
@@ -531,7 +731,7 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true, categoryId: id });
       }
 
-      if (routePath === "/api/admin/menu/category" && method === "DELETE") {
+      if (routePath === "/api/super-admin/menu/category" && method === "DELETE") {
         const id = urlObj.searchParams.get("id");
         const menu = await getMenuData();
         if (menu.items.some((i) => i.categoryId === id)) {
@@ -542,11 +742,13 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true });
       }
 
-      if (routePath === "/api/admin/config" && method === "PUT") {
+      if (routePath === "/api/super-admin/config" && method === "PUT") {
         const body = await readBody(req);
         const menu = await getMenuData();
         if (body.brandName) menu.config.brandName = String(body.brandName);
         if (body.tagline) menu.config.tagline = String(body.tagline);
+        if (body.subtitle) menu.config.subtitle = String(body.subtitle);
+        if (body.logo) menu.config.logo = String(body.logo).trim();
         if (body.hours) menu.config.hours = String(body.hours);
         if (body.freeDeliveryThreshold !== undefined) menu.config.freeDeliveryThreshold = Number(body.freeDeliveryThreshold);
         if (body.address) menu.config.location.fullAddress = String(body.address);
@@ -566,7 +768,25 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true, config: menu.config });
       }
 
-      if (routePath === "/api/admin/hero" && method === "PUT") {
+      if (routePath === "/api/super-admin/theme" && method === "PUT") {
+        const body = await readBody(req);
+        const menu = await getMenuData();
+        const nextTheme = Object.assign({}, menu.config.theme || {});
+        for (const k of THEME_KEYS) {
+          if (body[k] !== undefined) {
+            const v = String(body[k]).trim();
+            if (!HEX_COLOR_RE.test(v)) {
+              return sendJson(res, 400, { error: `Invalid hex color for ${k}` });
+            }
+            nextTheme[k] = v;
+          }
+        }
+        menu.config.theme = nextTheme;
+        await saveMenuData(menu);
+        return sendJson(res, 200, { ok: true, theme: nextTheme });
+      }
+
+      if (routePath === "/api/super-admin/hero" && method === "PUT") {
         const body = await readBody(req);
         const menu = await getMenuData();
         menu.heroSlides = Array.isArray(body.heroSlides) ? body.heroSlides : [];
@@ -574,7 +794,7 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true });
       }
 
-      if (routePath === "/api/admin/specials" && method === "PUT") {
+      if (routePath === "/api/super-admin/specials" && method === "PUT") {
         const body = await readBody(req);
         const menu = await getMenuData();
         menu.specialDishIds = Array.isArray(body.specialDishIds) ? body.specialDishIds : [];
@@ -582,7 +802,7 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true });
       }
 
-      if (routePath === "/api/admin/gallery" && method === "PUT") {
+      if (routePath === "/api/super-admin/gallery" && method === "PUT") {
         const body = await readBody(req);
         const menu = await getMenuData();
         menu.gallery = Array.isArray(body.gallery) ? body.gallery : [];
@@ -590,24 +810,7 @@ module.exports = async (req, res) => {
         return sendJson(res, 200, { ok: true });
       }
 
-      if (routePath === "/api/admin/orders" && method === "PUT") {
-        const body = await readBody(req);
-        const orders = await getOrders();
-        for (const o of orders) {
-          if (o.orderId === body.orderId) o.status = String(body.status);
-        }
-        await saveOrders(orders);
-        return sendJson(res, 200, { ok: true });
-      }
-
-      if (routePath === "/api/admin/inquiries" && method === "DELETE") {
-        const id = urlObj.searchParams.get("id");
-        const inqs = (await getInquiries()).filter((q) => q.inquiryId !== id);
-        await saveInquiries(inqs);
-        return sendJson(res, 200, { ok: true });
-      }
-
-      return sendJson(res, 404, { error: "Admin endpoint not found." });
+      return sendJson(res, 404, { error: "Super Admin endpoint not found." });
     }
 
     return sendJson(res, 404, { error: "API route not found." });

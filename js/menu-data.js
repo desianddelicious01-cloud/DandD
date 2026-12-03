@@ -10,8 +10,22 @@ window.DD_CONFIG = {
   tagline: "Desi Bhi, Delicious Bhi",
   subtitle: "D&D Restaurant, Pizza & Cafe",
   dietaryBadge: "100% Pure Vegetarian",
+  logo: "assets/images/dd-logo.jpg",
   hours: "10:00 AM – 11:00 PM",
   freeDeliveryThreshold: 150,
+  theme: {
+    bgPrimary: "#FAF2E1",
+    bgSecondary: "#F2E2C4",
+    cardBg: "#FFFBF2",
+    goldLight: "#F7E1AC",
+    goldSoft: "#DFB55B",
+    goldMain: "#E09E1B",
+    goldDeep: "#B57600",
+    navy: "#061A2B",
+    navySecondary: "#102F48",
+    textDark: "#1A2433",
+    textMuted: "#5A5042"
+  },
   phones: [
     { display: "97798-73685", raw: "9779873685", whatsapp: "919779873685" },
     { display: "70870-12344", raw: "7087012344", whatsapp: "917087012344" }

@@ -36,21 +36,27 @@ $MenuFile = Join-Path $DataDir "menu.json"
 $OrdersFile = Join-Path $DataDir "orders.json"
 $InquiriesFile = Join-Path $DataDir "inquiries.json"
 $AdminConfigFile = Join-Path $PSScriptRoot "admin-config.json"
+$SuperAdminConfigFile = Join-Path $PSScriptRoot "super-admin-config.json"
+
+function Initialize-RoleConfig($cfgPath, $defaultPw) {
+  if (-not (Test-Path $cfgPath)) {
+    $initSaltBytes = New-Object byte[] 16
+    $initRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $initRng.GetBytes($initSaltBytes); $initRng.Dispose()
+    $initSalt = [Convert]::ToBase64String($initSaltBytes)
+    $initSha = [System.Security.Cryptography.SHA256]::Create()
+    $initHash = [Convert]::ToBase64String($initSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes("$initSalt`:$defaultPw")))
+    $initSha.Dispose()
+    (@{ salt = $initSalt; passwordHash = $initHash; updatedAt = (Get-Date).ToString("o") } | ConvertTo-Json) | Set-Content -Path $cfgPath -Encoding UTF8
+  }
+}
 
 if (-not (Test-Path $DataDir)) { New-Item -ItemType Directory -Force -Path $DataDir | Out-Null }
 if (-not (Test-Path $ImagesDir)) { New-Item -ItemType Directory -Force -Path $ImagesDir | Out-Null }
 if (-not (Test-Path $OrdersFile)) { "[]" | Set-Content -Path $OrdersFile -Encoding UTF8 }
 if (-not (Test-Path $InquiriesFile)) { "[]" | Set-Content -Path $InquiriesFile -Encoding UTF8 }
-if (-not (Test-Path $AdminConfigFile)) {
-  $initSaltBytes = New-Object byte[] 16
-  $initRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-  $initRng.GetBytes($initSaltBytes); $initRng.Dispose()
-  $initSalt = [Convert]::ToBase64String($initSaltBytes)
-  $initSha = [System.Security.Cryptography.SHA256]::Create()
-  $initHash = [Convert]::ToBase64String($initSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes("$initSalt`:DDAdmin@2026")))
-  $initSha.Dispose()
-  (@{ salt = $initSalt; passwordHash = $initHash; updatedAt = (Get-Date).ToString("o") } | ConvertTo-Json) | Set-Content -Path $AdminConfigFile -Encoding UTF8
-}
+Initialize-RoleConfig $AdminConfigFile "DDAdmin@2026"
+Initialize-RoleConfig $SuperAdminConfigFile "DDSuper@2026"
 
 # Shared thread-safe state across all 16 runspaces
 $SharedState = [hashtable]::Synchronized(@{
@@ -63,13 +69,13 @@ $DataMutex = New-Object System.Threading.Mutex($false, "Global\DesiDeliciousData
 $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
 $listener.Start()
 Write-Host "Desi & Delicious Full-Stack Backend + Admin CMS running at http://localhost:$Port/"
-Write-Host "Customer Site: http://localhost:$Port/ | Admin Panel: http://localhost:$Port/admin"
+Write-Host "Customer: http://localhost:$Port/ | Admin: http://localhost:$Port/admin | Super Admin: http://localhost:$Port/super-admin"
 
 $pool = [RunspaceFactory]::CreateRunspacePool(1, 16)
 $pool.Open()
 
 $workerScript = {
-  param($client, $ProjectRoot, $ImagesDir, $MenuFile, $OrdersFile, $InquiriesFile, $AdminConfigFile, $SharedState)
+  param($client, $ProjectRoot, $ImagesDir, $MenuFile, $OrdersFile, $InquiriesFile, $AdminConfigFile, $SuperAdminConfigFile, $SharedState)
 
   Add-Type -AssemblyName System.Drawing
 
@@ -144,6 +150,33 @@ $workerScript = {
     }
   }
 
+  function Read-JsonArray($filePath) {
+    if (-not (Test-Path $filePath)) { return ,([object[]]@()) }
+    $raw = Get-Content -Path $filePath -Raw -Encoding UTF8
+    if ([string]::IsNullOrWhiteSpace($raw)) { return ,([object[]]@()) }
+    $parsed = $raw | ConvertFrom-Json
+    if ($null -eq $parsed) { return ,([object[]]@()) }
+    if ($parsed -is [System.Array]) {
+      $list = New-Object System.Collections.ArrayList
+      foreach ($el in $parsed) { [void]$list.Add($el) }
+      return ,$list.ToArray()
+    }
+    return ,([object[]]@($parsed))
+  }
+
+  function Write-JsonArray($filePath, $arr) {
+    $list = New-Object System.Collections.ArrayList
+    foreach ($el in $arr) {
+      if ($null -ne $el) { [void]$list.Add($el) }
+    }
+    if ($list.Count -eq 0) {
+      [System.IO.File]::WriteAllText($filePath, "[]", [System.Text.Encoding]::UTF8)
+    } else {
+      $json = ConvertTo-Json -InputObject @($list.ToArray()) -Depth 8
+      [System.IO.File]::WriteAllText($filePath, $json, [System.Text.Encoding]::UTF8)
+    }
+  }
+
   function Compute-SaltedHash($salt, $password) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
@@ -154,12 +187,12 @@ $workerScript = {
     }
   }
 
-  function Test-AdminAuth($headers) {
-    $token = $headers["x-admin-token"]
+  function Test-RoleAuth($headers, $role, $headerName, $cookieName) {
+    $token = $headers[$headerName]
     if (-not $token -and $headers["cookie"]) {
       foreach ($part in ($headers["cookie"] -split ';')) {
         $kv = $part.Trim().Split('=', 2)
-        if ($kv.Length -eq 2 -and $kv[0] -eq "dd_admin_token") {
+        if ($kv.Length -eq 2 -and $kv[0] -eq $cookieName) {
           $token = [System.Uri]::UnescapeDataString($kv[1])
           break
         }
@@ -167,12 +200,20 @@ $workerScript = {
     }
     if ([string]::IsNullOrWhiteSpace($token)) { return $null }
     $sess = $SharedState.Sessions[$token]
-    if (-not $sess) { return $null }
+    if (-not $sess -or $sess.Role -ne $role) { return $null }
     if ((Get-Date) -gt $sess.ExpiresAt) {
       $SharedState.Sessions.Remove($token)
       return $null
     }
     return $token
+  }
+
+  function Test-AdminAuth($headers) {
+    return Test-RoleAuth $headers "admin" "x-admin-token" "dd_admin_token"
+  }
+
+  function Test-SuperAuth($headers) {
+    return Test-RoleAuth $headers "super" "x-super-token" "dd_super_token"
   }
 
   try {
@@ -225,7 +266,7 @@ $workerScript = {
     $queryParams = Parse-QueryString $queryStr
 
     if ($method -eq "OPTIONS") {
-      $header = "HTTP/1.1 204 No Content`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS`r`nAccess-Control-Allow-Headers: Content-Type, X-Admin-Token`r`nConnection: close`r`n`r`n"
+      $header = "HTTP/1.1 204 No Content`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS`r`nAccess-Control-Allow-Headers: Content-Type, X-Admin-Token, X-Super-Token`r`nConnection: close`r`n`r`n"
       $hb = [System.Text.Encoding]::ASCII.GetBytes($header)
       $stream.Write($hb, 0, $hb.Length)
       $stream.Flush()
@@ -241,6 +282,8 @@ $workerScript = {
         categoriesCount = $menuObj.categories.Count
         menuCount = $menuObj.items.Count
         freeDeliveryThreshold = $menuObj.config.freeDeliveryThreshold
+        blobConnected = $false
+        storageMode = "local-json"
         timestamp = (Get-Date).ToString("o")
       } $null
       return
@@ -273,7 +316,7 @@ $workerScript = {
       $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
       [void]$mutex.WaitOne()
       try {
-        $orders = @(Get-Content -Path $OrdersFile -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $orders = Read-JsonArray $OrdersFile
       } finally {
         $mutex.ReleaseMutex()
       }
@@ -331,8 +374,9 @@ $workerScript = {
       }
 
       $threshold = [int]$menuObj.config.freeDeliveryThreshold
+      $nowDt = Get-Date
       $orderRecord = [PSCustomObject]@{
-        orderId = "DD-" + (Get-Date -Format "yyyyMMdd") + "-" + (Get-Random -Minimum 1000 -Maximum 9999)
+        orderId = "DD-" + $nowDt.ToString("yyyyMMdd") + "-" + (Get-Random -Minimum 1000 -Maximum 9999)
         status = "Pending Kitchen Confirmation"
         customerName = $custName
         customerPhone = $custPhone
@@ -340,17 +384,20 @@ $workerScript = {
         notes = $notes
         items = $verifiedItems
         subtotal = $subtotal
-        freeDelivery = ($subtotal -gt $threshold)
-        createdAt = (Get-Date).ToString("o")
+        freeDelivery = ($subtotal -ge $threshold)
+        storageMode = "local-json"
+        createdAt = $nowDt.ToString("o")
+        createdAtDisplay = $nowDt.ToString("dd MMM yyyy, hh:mm tt")
       }
 
       $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
       [void]$mutex.WaitOne()
       try {
-        $existingRaw = Get-Content -Path $OrdersFile -Raw -Encoding UTF8
-        $existing = if ([string]::IsNullOrWhiteSpace($existingRaw)) { @() } else { @($existingRaw | ConvertFrom-Json) }
-        $existing += $orderRecord
-        ($existing | ConvertTo-Json -Depth 8) | Set-Content -Path $OrdersFile -Encoding UTF8
+        $existing = Read-JsonArray $OrdersFile
+        $nextOrders = New-Object System.Collections.ArrayList
+        foreach ($o in $existing) { [void]$nextOrders.Add($o) }
+        [void]$nextOrders.Add($orderRecord)
+        Write-JsonArray $OrdersFile $nextOrders.ToArray()
       } finally {
         $mutex.ReleaseMutex()
       }
@@ -376,10 +423,11 @@ $workerScript = {
       $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
       [void]$mutex.WaitOne()
       try {
-        $existingRaw = Get-Content -Path $InquiriesFile -Raw -Encoding UTF8
-        $existing = if ([string]::IsNullOrWhiteSpace($existingRaw)) { @() } else { @($existingRaw | ConvertFrom-Json) }
-        $existing += $inqRecord
-        ($existing | ConvertTo-Json -Depth 6) | Set-Content -Path $InquiriesFile -Encoding UTF8
+        $existing = Read-JsonArray $InquiriesFile
+        $nextInqs = New-Object System.Collections.ArrayList
+        foreach ($q in $existing) { [void]$nextInqs.Add($q) }
+        [void]$nextInqs.Add($inqRecord)
+        Write-JsonArray $InquiriesFile $nextInqs.ToArray()
       } finally {
         $mutex.ReleaseMutex()
       }
@@ -404,9 +452,9 @@ $workerScript = {
         $rng.GetBytes($tokenBytes)
         $rng.Dispose()
         $token = ([Convert]::ToBase64String($tokenBytes) -replace '\+', '-' -replace '/', '_' -replace '=', '')
-        $SharedState.Sessions[$token] = @{ CreatedAt = (Get-Date); ExpiresAt = (Get-Date).AddHours(8) }
+        $SharedState.Sessions[$token] = @{ Role = "admin"; CreatedAt = (Get-Date); ExpiresAt = (Get-Date).AddHours(8) }
         $cookie = "Set-Cookie: dd_admin_token=$token; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800"
-        Send-Json $stream 200 "OK" @{ authenticated = $true; token = $token } @($cookie)
+        Send-Json $stream 200 "OK" @{ authenticated = $true; role = "admin"; token = $token } @($cookie)
       } else {
         Start-Sleep -Milliseconds 450
         Send-Json $stream 401 "Unauthorized" @{ error = "Incorrect private password." } $null
@@ -459,27 +507,131 @@ $workerScript = {
       }
 
       if ($path -eq "/api/admin/overview" -and $method -eq "GET") {
-        $menuObj = Get-MenuObject
         $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
         [void]$mutex.WaitOne()
         try {
-          $orders = @(Get-Content -Path $OrdersFile -Raw -Encoding UTF8 | ConvertFrom-Json)
-          $inquiries = @(Get-Content -Path $InquiriesFile -Raw -Encoding UTF8 | ConvertFrom-Json)
+          $orders = Read-JsonArray $OrdersFile
+          $inquiries = Read-JsonArray $InquiriesFile
         } finally {
           $mutex.ReleaseMutex()
         }
-        $imgCount = (Get-ChildItem -Path $ImagesDir -File).Count
         Send-Json $stream 200 "OK" @{
-          menu = $menuObj
           orders = $orders
           inquiries = $inquiries
-          imageCount = $imgCount
+          blobConnected = $false
+          storageMode = "local-json"
         } $null
         return
       }
 
-      if ($path -eq "/api/admin/images" -and $method -eq "GET") {
-        $list = @(Get-ChildItem -Path $ImagesDir -File | Sort-Object Name | ForEach-Object {
+      if ($path -eq "/api/admin/orders" -and $method -eq "PUT") {
+        $payload = $bodyText | ConvertFrom-Json
+        $oid = [string]$payload.orderId
+        $newStatus = [string]$payload.status
+        $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
+        [void]$mutex.WaitOne()
+        try {
+          $orders = Read-JsonArray $OrdersFile
+          foreach ($o in $orders) {
+            if ($o.orderId -eq $oid) { $o.status = $newStatus }
+          }
+          Write-JsonArray $OrdersFile $orders
+        } finally {
+          $mutex.ReleaseMutex()
+        }
+        Send-Json $stream 200 "OK" @{ ok = $true; orderId = $oid; status = $newStatus } $null
+        return
+      }
+
+      if ($path -eq "/api/admin/inquiries" -and $method -eq "DELETE") {
+        $iid = $queryParams["id"]
+        $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
+        [void]$mutex.WaitOne()
+        try {
+          $inqs = Read-JsonArray $InquiriesFile | Where-Object { $_.inquiryId -ne $iid }
+          Write-JsonArray $InquiriesFile $inqs
+        } finally {
+          $mutex.ReleaseMutex()
+        }
+        Send-Json $stream 200 "OK" @{ ok = $true } $null
+        return
+      }
+
+      Send-Json $stream 404 "Not Found" @{ error = "Admin endpoint not found." } $null
+      return
+    }
+
+    # --- SUPER ADMIN AUTH & PROTECTED ROUTES ---
+    if ($path -eq "/api/super-admin/login" -and $method -eq "POST") {
+      try { $payload = $bodyText | ConvertFrom-Json } catch {
+        Send-Json $stream 400 "Bad Request" @{ error = "Invalid JSON." } $null; return
+      }
+      $password = [string]$payload.password
+      if ([string]::IsNullOrEmpty($password)) {
+        Send-Json $stream 400 "Bad Request" @{ error = "Password is required." } $null; return
+      }
+      $supCfg = Get-Content -Path $SuperAdminConfigFile -Raw -Encoding UTF8 | ConvertFrom-Json
+      $computed = Compute-SaltedHash $supCfg.salt $password
+      if ($computed -ceq $supCfg.passwordHash) {
+        $tokenBytes = New-Object byte[] 32
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($tokenBytes); $rng.Dispose()
+        $token = ([Convert]::ToBase64String($tokenBytes) -replace '\+', '-' -replace '/', '_' -replace '=', '')
+        $SharedState.Sessions[$token] = @{ Role = "super"; CreatedAt = (Get-Date); ExpiresAt = (Get-Date).AddHours(8) }
+        $cookie = "Set-Cookie: dd_super_token=$token; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800"
+        Send-Json $stream 200 "OK" @{ authenticated = $true; role = "super"; token = $token } @($cookie)
+      } else {
+        Start-Sleep -Milliseconds 450
+        Send-Json $stream 401 "Unauthorized" @{ error = "Incorrect Super Admin password." } $null
+      }
+      return
+    }
+
+    if ($path -eq "/api/super-admin/logout" -and $method -eq "POST") {
+      $token = Test-SuperAuth $headers
+      if ($token) { $SharedState.Sessions.Remove($token) }
+      $cookie = "Set-Cookie: dd_super_token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+      Send-Json $stream 200 "OK" @{ authenticated = $false } @($cookie)
+      return
+    }
+
+    if ($path -eq "/api/super-admin/session" -and $method -eq "GET") {
+      $token = Test-SuperAuth $headers
+      Send-Json $stream 200 "OK" @{ authenticated = [bool]$token; role = "super" } $null
+      return
+    }
+
+    if ($path -like "/api/super-admin/*") {
+      $token = Test-SuperAuth $headers
+      if (-not $token) {
+        Send-Json $stream 401 "Unauthorized" @{ error = "Super Admin authentication required." } $null
+        return
+      }
+
+      if ($path -eq "/api/super-admin/change-password" -and $method -eq "POST") {
+        $payload = $bodyText | ConvertFrom-Json
+        $current = [string]$payload.currentPassword
+        $next = [string]$payload.newPassword
+        if ($next.Length -lt 6) {
+          Send-Json $stream 400 "Bad Request" @{ error = "New password must be at least 6 characters." } $null; return
+        }
+        $supCfg = Get-Content -Path $SuperAdminConfigFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ((Compute-SaltedHash $supCfg.salt $current) -cne $supCfg.passwordHash) {
+          Send-Json $stream 403 "Forbidden" @{ error = "Current Super Admin password is incorrect." } $null; return
+        }
+        $saltBytes = New-Object byte[] 16
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($saltBytes); $rng.Dispose()
+        $newSalt = [Convert]::ToBase64String($saltBytes)
+        $newHash = Compute-SaltedHash $newSalt $next
+        $newCfg = @{ salt = $newSalt; passwordHash = $newHash; updatedAt = (Get-Date).ToString("o") } | ConvertTo-Json
+        [System.IO.File]::WriteAllText($SuperAdminConfigFile, $newCfg, [System.Text.Encoding]::UTF8)
+        Send-Json $stream 200 "OK" @{ ok = $true; message = "Super Admin password updated." } $null
+        return
+      }
+
+      function Get-ImagesMeta {
+        return @(Get-ChildItem -Path $ImagesDir -File | Sort-Object Name | ForEach-Object {
           $w = 0; $h = 0
           try {
             $img = [System.Drawing.Image]::FromFile($_.FullName)
@@ -493,11 +645,37 @@ $workerScript = {
             height = $h
           }
         })
-        Send-Json $stream 200 "OK" @{ images = $list } $null
+      }
+
+      if ($path -eq "/api/super-admin/overview" -and $method -eq "GET") {
+        $menuObj = Get-MenuObject
+        $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
+        [void]$mutex.WaitOne()
+        try {
+          $orders = Read-JsonArray $OrdersFile
+          $inquiries = Read-JsonArray $InquiriesFile
+        } finally {
+          $mutex.ReleaseMutex()
+        }
+        $imgList = Get-ImagesMeta
+        Send-Json $stream 200 "OK" @{
+          menu = $menuObj
+          orders = $orders
+          inquiries = $inquiries
+          images = $imgList
+          imageCount = $imgList.Count
+          blobConnected = $false
+          storageMode = "local-json"
+        } $null
         return
       }
 
-      if ($path -eq "/api/admin/upload-image" -and $method -eq "POST") {
+      if ($path -eq "/api/super-admin/images" -and $method -eq "GET") {
+        Send-Json $stream 200 "OK" @{ images = (Get-ImagesMeta) } $null
+        return
+      }
+
+      if ($path -eq "/api/super-admin/upload-image" -and $method -eq "POST") {
         $payload = $bodyText | ConvertFrom-Json
         $rawName = [string]$payload.filename
         $dataUrl = [string]$payload.dataUrl
@@ -524,7 +702,7 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/menu/item" -and ($method -eq "POST" -or $method -eq "PUT")) {
+      if ($path -eq "/api/super-admin/menu/item" -and ($method -eq "POST" -or $method -eq "PUT")) {
         $payload = $bodyText | ConvertFrom-Json
         $menuObj = Get-MenuObject
         $name = ([string]$payload.name).Trim()
@@ -571,7 +749,7 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/menu/item" -and $method -eq "DELETE") {
+      if ($path -eq "/api/super-admin/menu/item" -and $method -eq "DELETE") {
         $id = $queryParams["id"]
         if ([string]::IsNullOrEmpty($id)) { Send-Json $stream 400 "Bad Request" @{ error = "Missing item id." } $null; return }
         $menuObj = Get-MenuObject
@@ -582,7 +760,7 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/menu/category" -and $method -eq "POST") {
+      if ($path -eq "/api/super-admin/menu/category" -and $method -eq "POST") {
         $payload = $bodyText | ConvertFrom-Json
         $catName = ([string]$payload.name).Trim()
         if ($catName.Length -lt 2) { Send-Json $stream 400 "Bad Request" @{ error = "Category name required." } $null; return }
@@ -610,7 +788,7 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/menu/category" -and $method -eq "DELETE") {
+      if ($path -eq "/api/super-admin/menu/category" -and $method -eq "DELETE") {
         $catId = $queryParams["id"]
         $menuObj = Get-MenuObject
         if (@($menuObj.items | Where-Object { $_.categoryId -eq $catId }).Count -gt 0) {
@@ -622,11 +800,13 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/config" -and $method -eq "PUT") {
+      if ($path -eq "/api/super-admin/config" -and $method -eq "PUT") {
         $payload = $bodyText | ConvertFrom-Json
         $menuObj = Get-MenuObject
         if ($payload.brandName) { $menuObj.config.brandName = [string]$payload.brandName }
         if ($payload.tagline) { $menuObj.config.tagline = [string]$payload.tagline }
+        if ($payload.subtitle) { $menuObj.config.subtitle = [string]$payload.subtitle }
+        if ($payload.logo) { $menuObj.config | Add-Member -NotePropertyName "logo" -NotePropertyValue ([string]$payload.logo) -Force }
         if ($payload.hours) { $menuObj.config.hours = [string]$payload.hours }
         if ($payload.freeDeliveryThreshold) { $menuObj.config.freeDeliveryThreshold = [int]$payload.freeDeliveryThreshold }
         if ($payload.address) { $menuObj.config.location.fullAddress = [string]$payload.address }
@@ -648,7 +828,30 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/hero" -and $method -eq "PUT") {
+      if ($path -eq "/api/super-admin/theme" -and $method -eq "PUT") {
+        $payload = $bodyText | ConvertFrom-Json
+        $menuObj = Get-MenuObject
+        $themeObj = [PSCustomObject]@{}
+        $themeKeys = @("bgPrimary","bgSecondary","cardBg","goldLight","goldSoft","goldMain","goldDeep","navy","navySecondary","textDark","textMuted")
+        foreach ($tk in $themeKeys) {
+          $val = $payload.$tk
+          if ($val) {
+            $sVal = ([string]$val).Trim()
+            if ($sVal -notmatch '^#[0-9A-Fa-f]{6}$') {
+              Send-Json $stream 400 "Bad Request" @{ error = "Invalid hex color for $tk" } $null; return
+            }
+            $themeObj | Add-Member -NotePropertyName $tk -NotePropertyValue $sVal -Force
+          } elseif ($menuObj.config.theme -and $menuObj.config.theme.$tk) {
+            $themeObj | Add-Member -NotePropertyName $tk -NotePropertyValue $menuObj.config.theme.$tk -Force
+          }
+        }
+        $menuObj.config | Add-Member -NotePropertyName "theme" -NotePropertyValue $themeObj -Force
+        Save-MenuObject $menuObj
+        Send-Json $stream 200 "OK" @{ ok = $true; theme = $themeObj } $null
+        return
+      }
+
+      if ($path -eq "/api/super-admin/hero" -and $method -eq "PUT") {
         $payload = $bodyText | ConvertFrom-Json
         $menuObj = Get-MenuObject
         $menuObj.heroSlides = @($payload.heroSlides)
@@ -657,7 +860,7 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/specials" -and $method -eq "PUT") {
+      if ($path -eq "/api/super-admin/specials" -and $method -eq "PUT") {
         $payload = $bodyText | ConvertFrom-Json
         $menuObj = Get-MenuObject
         $menuObj.specialDishIds = @($payload.specialDishIds)
@@ -666,7 +869,7 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/gallery" -and $method -eq "PUT") {
+      if ($path -eq "/api/super-admin/gallery" -and $method -eq "PUT") {
         $payload = $bodyText | ConvertFrom-Json
         $menuObj = Get-MenuObject
         $menuObj.gallery = @($payload.gallery)
@@ -675,45 +878,13 @@ $workerScript = {
         return
       }
 
-      if ($path -eq "/api/admin/orders" -and $method -eq "PUT") {
-        $payload = $bodyText | ConvertFrom-Json
-        $oid = [string]$payload.orderId
-        $newStatus = [string]$payload.status
-        $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
-        [void]$mutex.WaitOne()
-        try {
-          $orders = @(Get-Content -Path $OrdersFile -Raw -Encoding UTF8 | ConvertFrom-Json)
-          foreach ($o in $orders) {
-            if ($o.orderId -eq $oid) { $o.status = $newStatus }
-          }
-          ($orders | ConvertTo-Json -Depth 8) | Set-Content -Path $OrdersFile -Encoding UTF8
-        } finally {
-          $mutex.ReleaseMutex()
-        }
-        Send-Json $stream 200 "OK" @{ ok = $true; orderId = $oid; status = $newStatus } $null
-        return
-      }
-
-      if ($path -eq "/api/admin/inquiries" -and $method -eq "DELETE") {
-        $iid = $queryParams["id"]
-        $mutex = [System.Threading.Mutex]::OpenExisting("Global\DesiDeliciousDataMutex")
-        [void]$mutex.WaitOne()
-        try {
-          $inqs = @(Get-Content -Path $InquiriesFile -Raw -Encoding UTF8 | ConvertFrom-Json | Where-Object { $_.inquiryId -ne $iid })
-          ($inqs | ConvertTo-Json -Depth 6) | Set-Content -Path $InquiriesFile -Encoding UTF8
-        } finally {
-          $mutex.ReleaseMutex()
-        }
-        Send-Json $stream 200 "OK" @{ ok = $true } $null
-        return
-      }
-
-      Send-Json $stream 404 "Not Found" @{ error = "Admin endpoint not found." } $null
+      Send-Json $stream 404 "Not Found" @{ error = "Super Admin endpoint not found." } $null
       return
     }
 
     # --- STATIC FILE SERVING ---
     if ($path -eq "/admin" -or $path -eq "/admin/") { $path = "/admin.html" }
+    if ($path -eq "/super-admin" -or $path -eq "/super-admin/") { $path = "/super-admin.html" }
     $cleanPath = ($path.TrimStart('/') -replace '/', '\')
     $cleanPath = [System.Uri]::UnescapeDataString($cleanPath)
     if ([string]::IsNullOrEmpty($cleanPath)) { $cleanPath = "index.html" }
@@ -747,7 +918,7 @@ try {
     $client = $listener.AcceptTcpClient()
     $ps = [PowerShell]::Create()
     $ps.RunspacePool = $pool
-    [void]$ps.AddScript($workerScript).AddArgument($client).AddArgument($ProjectRoot).AddArgument($ImagesDir).AddArgument($MenuFile).AddArgument($OrdersFile).AddArgument($InquiriesFile).AddArgument($AdminConfigFile).AddArgument($SharedState)
+    [void]$ps.AddScript($workerScript).AddArgument($client).AddArgument($ProjectRoot).AddArgument($ImagesDir).AddArgument($MenuFile).AddArgument($OrdersFile).AddArgument($InquiriesFile).AddArgument($AdminConfigFile).AddArgument($SuperAdminConfigFile).AddArgument($SharedState)
     $handle = $ps.BeginInvoke()
     [void]$active.Add(@{ Ps = $ps; Handle = $handle })
 

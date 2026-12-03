@@ -453,3 +453,87 @@ button, input, select, textarea { font-family: inherit; }
 .adm-toast.is-visible {
   opacity: 1;
 }
+
+.adm-banner {
+  background: #FFFBEB;
+  border: 1.5px solid var(--gold-main);
+  color: var(--navy);
+  border-radius: 0.9rem;
+  padding: 0.78rem 1rem;
+  font-size: 0.82rem;
+  margin-bottom: 1.15rem;
+}
+
+.logo-preview-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--gold-soft);
+  border-radius: 1rem;
+  margin-bottom: 1rem;
+}
+
+.logo-preview-img {
+  width: 78px;
+  height: 78px;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 2.5px solid var(--gold-main);
+  background: #FFFFFF;
+}
+
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.theme-preset-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem;
+  border-radius: 0.9rem;
+  border: 1.5px solid var(--gold-soft);
+  background: var(--bg-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.theme-preset-btn:hover {
+  border-color: var(--gold-main);
+  transform: translateY(-2px);
+}
+
+.theme-swatches {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.theme-swatch-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+}
+
+.color-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.color-field input[type="color"] {
+  width: 44px;
+  height: 38px;
+  border: 1.5px solid var(--gold-soft);
+  border-radius: 0.55rem;
+  padding: 2px;
+  background: #fff;
+  cursor: pointer;
+}

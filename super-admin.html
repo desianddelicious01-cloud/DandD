@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin Studio | Desi &amp; Delicious</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/dd-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- =========================================================
+       SUPER ADMIN PASSWORD GATE
+       ========================================================= -->
+  <section class="login-shell" id="loginScreen">
+    <form class="login-card" id="superLoginForm" novalidate>
+      <img src="assets/images/dd-logo.jpg" alt="D&D Official Logo" class="login-logo" id="superLoginLogo" />
+      <h1 class="login-title">D&amp;D Super Admin</h1>
+      <p class="login-sub">Dedicated Super Admin portal for website Logo, Menu, Dish Photos, Gallery Images, and Live Theme controls.</p>
+
+      <div class="pw-wrap">
+        <label for="superPasswordInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">Super Admin Password</label>
+        <input type="password" id="superPasswordInput" class="adm-input" placeholder="Enter Super Admin password" required autocomplete="current-password" />
+        <button type="button" class="pw-toggle" id="togglePwVis">Show</button>
+      </div>
+
+      <p id="loginErrorMsg" style="color: var(--danger); font-size: 0.82rem; font-weight: 600; margin: 0 0 0.85rem;" hidden></p>
+
+      <button type="submit" class="adm-btn adm-btn-gold" id="loginSubmitBtn" style="width: 100%; padding: 0.78rem;">
+        Unlock Super Admin
+      </button>
+
+      <div style="margin-top: 1.1rem;">
+        <a href="index.html" style="font-size: 0.82rem; font-weight: 600; color: var(--navy);">&larr; Return to Restaurant Website</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- =========================================================
+       AUTHENTICATED SUPER ADMIN DASHBOARD
+       ========================================================= -->
+  <div class="admin-shell" id="superDashboard" hidden>
+    <header class="admin-header">
+      <div class="admin-brand">
+        <img src="assets/images/dd-logo.jpg" alt="D&D Logo" id="superHeaderLogo" />
+        <div>
+          <strong style="font-family: var(--font-heading); font-size: 1.18rem; color: var(--gold-main);">Desi &amp; Delicious Super Admin</strong>
+          <span style="display: block; font-size: 0.72rem; color: rgba(255,255,255,0.78);">Full Website Logo, Menu, Photos, Gallery &amp; Theme Control</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+        <a href="index.html" target="_blank" rel="noopener" class="adm-btn adm-btn-gold adm-btn-sm">View Live Website</a>
+        <a href="admin.html" target="_blank" rel="noopener" class="adm-btn adm-btn-outline adm-btn-sm" style="color: #fff; border-color: rgba(255,255,255,0.4);">Orders Admin</a>
+        <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="refreshSuperBtn" style="color: #fff; border-color: rgba(245,185,27,0.5);">Refresh</button>
+        <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <main class="admin-layout">
+      <div id="storageBanner" class="adm-banner" hidden></div>
+
+      <nav class="admin-tabs" role="tablist" aria-label="Super Admin Sections">
+        <button type="button" class="admin-tab is-active" data-tab="overview">Overview</button>
+        <button type="button" class="admin-tab" data-tab="logo">Logo &amp; Brand</button>
+        <button type="button" class="admin-tab" data-tab="theme">Theme Colors</button>
+        <button type="button" class="admin-tab" data-tab="menu">Menu &amp; Prices</button>
+        <button type="button" class="admin-tab" data-tab="images">Menu &amp; Gallery Photos</button>
+        <button type="button" class="admin-tab" data-tab="showcase">Hero, Specials &amp; Gallery</button>
+        <button type="button" class="admin-tab" data-tab="security">Domain &amp; Security</button>
+      </nav>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="panel-section" id="tab-overview">
+        <div class="stats-grid" id="superStats"></div>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Super Admin Quick Launch</h2>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
+            <button type="button" class="adm-btn adm-btn-gold" data-goto-tab="logo">Change Website Logo</button>
+            <button type="button" class="adm-btn adm-btn-navy" data-goto-tab="theme">Customize Theme</button>
+            <button type="button" class="adm-btn adm-btn-outline" data-goto-tab="menu">Edit Menu &amp; Prices</button>
+            <button type="button" class="adm-btn adm-btn-outline" data-goto-tab="images">Upload Menu &amp; Gallery Photos</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LOGO & BRAND -->
+      <section class="panel-section" id="tab-logo" hidden>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Website Logo Control</h2>
+          </div>
+
+          <div class="logo-preview-box">
+            <img id="currentLogoPreview" src="assets/images/dd-logo.jpg" alt="Current Website Logo" class="logo-preview-img" />
+            <div style="flex:1; min-width:220px;">
+              <strong style="display:block; color:var(--navy); margin-bottom:0.35rem;">Live Website Logo</strong>
+              <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.65rem;">Select an existing image or upload a new logo (JPG, PNG, WEBP) to update the header, mobile drawer, favicon, and footer logo.</p>
+              <div style="display:flex; flex-wrap:wrap; gap:0.55rem; align-items:center;">
+                <select id="cfgLogoSelect" class="adm-select" style="max-width:300px;"></select>
+                <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" id="saveLogoBtn">Apply Selected Logo</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem;">
+            <input type="file" id="logoUploadInput" accept="image/jpeg,image/png,image/webp" class="adm-input" style="max-width:320px;" />
+            <button type="button" class="adm-btn adm-btn-navy adm-btn-sm" id="uploadLogoBtn">Upload &amp; Set New Logo</button>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Brand Details &amp; Contact Settings</h2>
+          </div>
+          <form id="superConfigForm" class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="cfgBrandName">Brand Name</label>
+              <input type="text" id="cfgBrandName" class="adm-input" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfgTagline">Tagline</label>
+              <input type="text" id="cfgTagline" class="adm-input" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfgHours">Opening Hours</label>
+              <input type="text" id="cfgHours" class="adm-input" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfgThreshold">Free Delivery Above (₹)</label>
+              <input type="number" id="cfgThreshold" class="adm-input" min="0" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfgPhone1">Primary Phone / WhatsApp</label>
+              <input type="text" id="cfgPhone1" class="adm-input" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfgPhone2">Secondary Phone</label>
+              <input type="text" id="cfgPhone2" class="adm-input" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfgInstagram">Instagram Handle</label>
+              <input type="text" id="cfgInstagram" class="adm-input" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfgAddress">Full Address</label>
+              <input type="text" id="cfgAddress" class="adm-input" required />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <button type="submit" class="adm-btn adm-btn-gold">Save Brand Settings</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: THEME COLORS -->
+      <section class="panel-section" id="tab-theme" hidden>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Website Theme &amp; Color Palette</h2>
+            <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="resetThemeBtn">Reset Default Theme</button>
+          </div>
+          <p style="font-size:0.83rem; color:var(--text-muted); margin-top:0;">Choose a preset or fine-tune any color below, then click <strong>Save Theme Live</strong>.</p>
+
+          <div class="theme-preset-grid" id="themePresetsGrid"></div>
+
+          <form id="themeForm" class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="thBgPrimary">Primary Background</label>
+              <div class="color-field"><input type="color" id="thBgPrimary" /><input type="text" id="thBgPrimaryHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thBgSecondary">Secondary Background</label>
+              <div class="color-field"><input type="color" id="thBgSecondary" /><input type="text" id="thBgSecondaryHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thCardBg">Card Surface</label>
+              <div class="color-field"><input type="color" id="thCardBg" /><input type="text" id="thCardBgHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thGoldMain">Primary Gold Accent</label>
+              <div class="color-field"><input type="color" id="thGoldMain" /><input type="text" id="thGoldMainHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thGoldDeep">Deep Gold Accent</label>
+              <div class="color-field"><input type="color" id="thGoldDeep" /><input type="text" id="thGoldDeepHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thNavy">Header / Footer Navy</label>
+              <div class="color-field"><input type="color" id="thNavy" /><input type="text" id="thNavyHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thNavySecondary">Secondary Navy</label>
+              <div class="color-field"><input type="color" id="thNavySecondary" /><input type="text" id="thNavySecondaryHex" class="adm-input" /></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="thTextDark">Main Text Color</label>
+              <div class="color-field"><input type="color" id="thTextDark" /><input type="text" id="thTextDarkHex" class="adm-input" /></div>
+            </div>
+            <div style="grid-column: 1 / -1; display:flex; gap:0.65rem; flex-wrap:wrap;">
+              <button type="submit" class="adm-btn adm-btn-gold">Save Theme Live</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: MENU & CATEGORIES -->
+      <section class="panel-section" id="tab-menu" hidden>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Manage Dishes, Photos &amp; Prices</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.55rem;">
+              <button type="button" class="adm-btn adm-btn-navy adm-btn-sm" id="openNewCategoryBtn">+ Add Category</button>
+              <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" id="openNewDishBtn">+ Add New Dish</button>
+            </div>
+          </div>
+
+          <div class="form-grid-2" style="margin-bottom: 1rem;">
+            <input type="search" id="admMenuSearch" class="adm-input" placeholder="Search dishes..." />
+            <select id="admMenuCatFilter" class="adm-select"></select>
+          </div>
+
+          <div class="table-scroll">
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>Dish Name</th>
+                  <th>Category</th>
+                  <th>Price (₹)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admMenuTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Menu Categories</h2>
+          </div>
+          <div class="table-scroll">
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th>Cover</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Dishes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admCatTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: IMAGES & UPLOAD -->
+      <section class="panel-section" id="tab-images" hidden>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Upload Menu / Gallery Photo</h2>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem;">
+            <input type="file" id="imageUploadInput" accept="image/jpeg,image/png,image/webp" class="adm-input" style="max-width: 340px;" />
+            <button type="button" class="adm-btn adm-btn-gold" id="uploadImageBtn">Upload Photo</button>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Supports JPG, PNG, WEBP up to 4 MB.</span>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">All Available Menu &amp; Gallery Images</h2>
+            <span id="admImgCountBadge" style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);"></span>
+          </div>
+          <div class="img-library-grid" id="admImageLibrary"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: HERO, SPECIALS & GALLERY -->
+      <section class="panel-section" id="tab-showcase" hidden>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Hero Dynamic Carousel Slides</h2>
+            <div style="display: flex; gap: 0.5rem;">
+              <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="addHeroSlideBtn">+ Add Slide</button>
+              <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" id="saveHeroSlidesBtn">Save Hero Slides</button>
+            </div>
+          </div>
+          <div id="admHeroSlidesList" style="display: flex; flex-direction: column; gap: 0.85rem;"></div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Our Special Dishes</h2>
+            <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" id="saveSpecialsBtn">Save Special Picks</button>
+          </div>
+          <div class="specials-pick-grid" id="admSpecialsPicker"></div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Food Gallery Images</h2>
+            <div style="display: flex; gap: 0.5rem;">
+              <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="addGalleryItemBtn">+ Add Photo</button>
+              <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" id="saveGalleryBtn">Save Gallery</button>
+            </div>
+          </div>
+          <div id="admGalleryList" style="display: flex; flex-direction: column; gap: 0.85rem;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: SUPER ADMIN DOMAIN & SECURITY -->
+      <section class="panel-section" id="tab-security" hidden>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Dedicated Super Domain &amp; Database Info</h2>
+          </div>
+          <p style="font-size: 0.86rem; color: var(--text-dark); margin: 0 0 0.65rem;">
+            Super Admin runs separately at <code>/super-admin</code> with isolated credentials so daily order staff using <code>/admin</code> cannot alter your website Logo, Menu, Photos, Gallery, or Theme.
+          </p>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">
+            To serve Super Admin on a custom subdomain (such as <code>superadmin.yourdomain.com</code>), add your domain under Vercel <strong>Settings &rarr; Domains</strong> and connect Vercel Blob (<code>BLOB_READ_WRITE_TOKEN</code>) under <strong>Storage</strong> so every change persists permanently.
+          </p>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Change Super Admin Password</h2>
+          </div>
+          <form id="superChangePwForm" class="form-grid-2" style="max-width: 720px;">
+            <div class="field-group">
+              <label class="field-label" for="spwCurrent">Current Super Password</label>
+              <input type="password" id="spwCurrent" class="adm-input" required autocomplete="current-password" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="spwNew">New Password (min 6 chars)</label>
+              <input type="password" id="spwNew" class="adm-input" minlength="6" required autocomplete="new-password" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="spwConfirm">Confirm New Password</label>
+              <input type="password" id="spwConfirm" class="adm-input" minlength="6" required autocomplete="new-password" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <button type="submit" class="adm-btn adm-btn-navy">Update Super Admin Password</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD / EDIT DISH -->
+  <div class="adm-modal-backdrop" id="dishModalBackdrop" hidden>
+    <div class="adm-modal" role="dialog" aria-modal="true" aria-labelledby="dishModalTitle">
+      <div class="admin-card-head">
+        <h3 class="admin-card-title" id="dishModalTitle">Edit Dish</h3>
+        <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="closeDishModalBtn">Close</button>
+      </div>
+      <form id="dishForm" style="display: flex; flex-direction: column; gap: 0.85rem;">
+        <input type="hidden" id="dishIdInput" />
+        <div class="field-group">
+          <label class="field-label" for="dishNameInput">Dish Name *</label>
+          <input type="text" id="dishNameInput" class="adm-input" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="dishCategoryInput">Category *</label>
+            <select id="dishCategoryInput" class="adm-select" required></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="dishPricingType">Pricing Type</label>
+            <select id="dishPricingType" class="adm-select">
+              <option value="single">Single Price (₹)</option>
+              <option value="pizza">Medium &amp; Large Sizes (₹)</option>
+            </select>
+          </div>
+        </div>
+        <div id="singlePriceRow" class="field-group">
+          <label class="field-label" for="dishPriceInput">Price (₹) *</label>
+          <input type="number" id="dishPriceInput" class="adm-input" min="1" />
+        </div>
+        <div id="pizzaPriceRow" class="form-grid-2" hidden>
+          <div class="field-group">
+            <label class="field-label" for="dishPriceMInput">Medium (M) Price (₹) *</label>
+            <input type="number" id="dishPriceMInput" class="adm-input" min="1" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="dishPriceLInput">Large (L) Price (₹) *</label>
+            <input type="number" id="dishPriceLInput" class="adm-input" min="1" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="dishDescInput">Description / Toppings (optional)</label>
+          <input type="text" id="dishDescInput" class="adm-input" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="dishImageSelect">Dish Photo *</label>
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <select id="dishImageSelect" class="adm-select" required></select>
+            <img id="dishImagePreview" src="" alt="Preview" class="thumb-sm" />
+          </div>
+        </div>
+        <button type="submit" class="adm-btn adm-btn-gold">Save Dish Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT CATEGORY -->
+  <div class="adm-modal-backdrop" id="catModalBackdrop" hidden>
+    <div class="adm-modal" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+      <div class="admin-card-head">
+        <h3 class="admin-card-title" id="catModalTitle">Category</h3>
+        <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" id="closeCatModalBtn">Close</button>
+      </div>
+      <form id="catForm" style="display: flex; flex-direction: column; gap: 0.85rem;">
+        <input type="hidden" id="catIdInput" />
+        <div class="field-group">
+          <label class="field-label" for="catNameInput">Category Name *</label>
+          <input type="text" id="catNameInput" class="adm-input" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="catDescInput">Short Description</label>
+          <input type="text" id="catDescInput" class="adm-input" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="catImageSelect">Category Cover Photo</label>
+          <select id="catImageSelect" class="adm-select"></select>
+        </div>
+        <button type="submit" class="adm-btn adm-btn-gold">Save Category</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="adm-toast" id="admToast" role="status"></div>
+  <script defer src="js/super-admin.js"></script>
+</body>
+</html>

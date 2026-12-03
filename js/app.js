@@ -12,6 +12,21 @@
   let CATEGORY_MAP = new Map(CATEGORIES.map((c) => [c.id, c]));
   let ITEM_MAP = new Map(MENU_ITEMS.map((item) => [item.id, item]));
   const STORAGE_KEY = "dd_cart_v1";
+  const CUSTOMER_STORAGE_KEY = "dd_customer_v1";
+
+  const THEME_VAR_MAP = {
+    bgPrimary: "--bg-primary",
+    bgSecondary: "--bg-secondary",
+    cardBg: "--card-bg",
+    goldLight: "--gold-light",
+    goldSoft: "--gold-soft",
+    goldMain: "--gold-main",
+    goldDeep: "--gold-deep",
+    navy: "--navy",
+    navySecondary: "--navy-secondary",
+    textDark: "--text-dark",
+    textMuted: "--text-muted"
+  };
 
   const state = {
     activeCategory: "breakfast",
@@ -85,6 +100,12 @@
     orderNotes: document.getElementById("orderNotes"),
     submitBackendOrderBtn: document.getElementById("submitBackendOrderBtn"),
     orderReceiptBox: document.getElementById("orderReceiptBox"),
+    drawerOrderForm: document.getElementById("drawerOrderForm"),
+    drawerCustomerName: document.getElementById("drawerCustomerName"),
+    drawerCustomerPhone: document.getElementById("drawerCustomerPhone"),
+    drawerDeliveryAddress: document.getElementById("drawerDeliveryAddress"),
+    drawerOrderNotes: document.getElementById("drawerOrderNotes"),
+    drawerReceiptBox: document.getElementById("drawerReceiptBox"),
     inquiryForm: document.getElementById("inquiryForm"),
     inqName: document.getElementById("inqName"),
     inqPhone: document.getElementById("inqPhone"),
@@ -148,6 +169,7 @@
      Hero Dynamic Menu Showcase Carousel
      ======================================================================== */
   let heroTimer = null;
+  let heroEventsBound = false;
 
   function renderHeroCarousel() {
     if (!els.heroSlides || HERO_SLIDES.length === 0) return;
@@ -162,29 +184,33 @@
       <button type="button" class="hero-dot ${idx === 0 ? "is-active" : ""}" data-dot-idx="${idx}" aria-label="Show ${escapeHtml(s.title)}"></button>
     `).join("");
 
-    updateHeroSlideUI(0);
+    if (state.heroSlideIdx >= HERO_SLIDES.length) state.heroSlideIdx = 0;
+    updateHeroSlideUI(state.heroSlideIdx);
     startHeroAutoPlay();
 
-    els.heroPrevBtn.addEventListener("click", () => {
-      setHeroSlide(state.heroSlideIdx - 1);
-      restartHeroAutoPlay();
-    });
+    if (!heroEventsBound) {
+      heroEventsBound = true;
+      els.heroPrevBtn.addEventListener("click", () => {
+        setHeroSlide(state.heroSlideIdx - 1);
+        restartHeroAutoPlay();
+      });
 
-    els.heroNextBtn.addEventListener("click", () => {
-      setHeroSlide(state.heroSlideIdx + 1);
-      restartHeroAutoPlay();
-    });
+      els.heroNextBtn.addEventListener("click", () => {
+        setHeroSlide(state.heroSlideIdx + 1);
+        restartHeroAutoPlay();
+      });
 
-    els.heroSlideDots.addEventListener("click", (e) => {
-      const dot = e.target.closest("[data-dot-idx]");
-      if (!dot) return;
-      setHeroSlide(Number(dot.getAttribute("data-dot-idx")));
-      restartHeroAutoPlay();
-    });
+      els.heroSlideDots.addEventListener("click", (e) => {
+        const dot = e.target.closest("[data-dot-idx]");
+        if (!dot) return;
+        setHeroSlide(Number(dot.getAttribute("data-dot-idx")));
+        restartHeroAutoPlay();
+      });
 
-    if (els.heroCarousel) {
-      els.heroCarousel.addEventListener("mouseenter", stopHeroAutoPlay);
-      els.heroCarousel.addEventListener("mouseleave", startHeroAutoPlay);
+      if (els.heroCarousel) {
+        els.heroCarousel.addEventListener("mouseenter", stopHeroAutoPlay);
+        els.heroCarousel.addEventListener("mouseleave", startHeroAutoPlay);
+      }
     }
   }
 
@@ -666,41 +692,224 @@
     els.inlineDeliveryBar.style.width = `${pct}%`;
     els.drawerDeliveryBar.style.width = `${pct}%`;
 
+    document.body.classList.toggle("has-cart-items", totalCount > 0);
+
     // Sync Mobile Sticky Basket Bar
     if (els.mobileStickyBar) {
       const showBar = totalCount > 0;
       els.mobileStickyBar.classList.toggle("is-visible", showBar);
       els.mobileStickyBar.setAttribute("aria-hidden", String(!showBar));
       els.mobileBarSummary.textContent = `${totalCount} ${totalCount === 1 ? "item" : "items"} • ₹${subtotal}`;
-      els.mobileBarDelivery.textContent = subtotal > threshold
+      els.mobileBarDelivery.textContent = subtotal >= threshold
         ? "FREE Home Delivery unlocked!"
         : `Add ₹${remaining} more for Free Delivery`;
     }
   }
 
-  async function handleBackendOrderSubmit(e) {
-    e.preventDefault();
+  function applyBrandAndTheme(cfg) {
+    if (!cfg) return;
+    if (cfg.logo) {
+      document.querySelectorAll(".dd-logo-badge").forEach((img) => {
+        img.src = cfg.logo;
+      });
+      const fav = document.querySelector('link[rel="icon"]');
+      const appleFav = document.querySelector('link[rel="apple-touch-icon"]');
+      if (fav) fav.href = cfg.logo;
+      if (appleFav) appleFav.href = cfg.logo;
+    }
+    if (cfg.brandName) {
+      document.querySelectorAll('[data-brand-field="brandName"]').forEach((el) => {
+        el.textContent = cfg.brandName;
+      });
+    }
+    if (cfg.tagline) {
+      document.querySelectorAll('[data-brand-field="tagline"]').forEach((el) => {
+        el.textContent = cfg.tagline;
+      });
+    }
+    if (cfg.hours) {
+      document.querySelectorAll('[data-brand-field="hours"]').forEach((el) => {
+        el.textContent = cfg.hours;
+      });
+    }
+    if (cfg.location?.fullAddress) {
+      document.querySelectorAll('[data-brand-field="address"]').forEach((el) => {
+        el.textContent = cfg.location.fullAddress;
+      });
+    }
+    if (cfg.freeDeliveryThreshold !== undefined) {
+      document.querySelectorAll('[data-brand-field="freeDeliveryBanner"]').forEach((el) => {
+        el.textContent = `Free Home Delivery on Orders Above ₹${cfg.freeDeliveryThreshold}`;
+      });
+    }
+    if (Array.isArray(cfg.phones)) {
+      cfg.phones.forEach((p, idx) => {
+        document.querySelectorAll(`[data-brand-phone="${idx}"]`).forEach((a) => {
+          a.href = `tel:${p.raw}`;
+          a.textContent = `Phone: ${p.display}`;
+        });
+      });
+    }
+    if (cfg.instagram?.url && cfg.instagram?.handle) {
+      document.querySelectorAll('[data-brand-ig="link"]').forEach((a) => {
+        a.href = cfg.instagram.url;
+        a.textContent = `Instagram: ${cfg.instagram.handle}`;
+      });
+    }
+    if (cfg.theme && typeof cfg.theme === "object") {
+      const rootStyle = document.documentElement.style;
+      Object.entries(THEME_VAR_MAP).forEach(([key, cssVar]) => {
+        if (cfg.theme[key]) rootStyle.setProperty(cssVar, cfg.theme[key]);
+      });
+      if (cfg.theme.navy) {
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute("content", cfg.theme.navy);
+      }
+    }
+  }
+
+  function getSyncedCustomerFields() {
+    const name = (els.orderCustomerName?.value || els.drawerCustomerName?.value || "").trim();
+    const phone = (els.orderCustomerPhone?.value || els.drawerCustomerPhone?.value || "").trim();
+    const deliveryAddress = (els.orderDeliveryAddress?.value || els.drawerDeliveryAddress?.value || "").trim();
+    const notes = (els.orderNotes?.value || els.drawerOrderNotes?.value || "").trim();
+    return { name, phone, deliveryAddress, notes };
+  }
+
+  function setSyncedCustomerFields(values) {
+    const pairs = [
+      ["name", els.orderCustomerName, els.drawerCustomerName],
+      ["phone", els.orderCustomerPhone, els.drawerCustomerPhone],
+      ["deliveryAddress", els.orderDeliveryAddress, els.drawerDeliveryAddress],
+      ["notes", els.orderNotes, els.drawerOrderNotes]
+    ];
+    pairs.forEach(([key, a, b]) => {
+      if (values[key] !== undefined) {
+        if (a && a.value !== values[key]) a.value = values[key];
+        if (b && b.value !== values[key]) b.value = values[key];
+      }
+    });
+  }
+
+  function loadSavedCustomer() {
+    try {
+      const raw = localStorage.getItem(CUSTOMER_STORAGE_KEY);
+      if (raw) setSyncedCustomerFields(JSON.parse(raw));
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  function saveCustomerToStorage() {
+    try {
+      localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(getSyncedCustomerFields()));
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  function buildWhatsAppOrderUrl(orderRecord) {
+    const brandName = CONFIG.brandName || "Desi & Delicious";
+    const lines = (orderRecord.items || []).map(
+      (it) => `- ${it.name}${it.size ? ` (${it.size})` : ""} x ${it.qty} = ₹${it.lineTotal}`
+    );
+    const deliveryNote = orderRecord.freeDelivery
+      ? `Qualifies for FREE delivery (orders ₹${CONFIG.freeDeliveryThreshold}+)`
+      : `Standard delivery applies (Free above ₹${CONFIG.freeDeliveryThreshold})`;
+
+    const timeLabel = orderRecord.createdAtDisplay || new Date(orderRecord.createdAt || Date.now()).toLocaleString("en-IN");
+    const msg =
+      `Hello ${brandName}!\n` +
+      `Order ID: #${orderRecord.orderId}\n` +
+      `Date & Time: ${timeLabel}\n` +
+      `Customer Name: ${orderRecord.customerName}\n` +
+      `Phone Number: ${orderRecord.customerPhone}` +
+      (orderRecord.deliveryAddress ? `\nAddress: ${orderRecord.deliveryAddress}` : "") +
+      (orderRecord.notes ? `\nNotes: ${orderRecord.notes}` : "") +
+      `\n\nOrder Items:\n${lines.join("\n")}` +
+      `\n\nTotal: ₹${orderRecord.subtotal}\n${deliveryNote}\n\nPlease confirm my order!`;
+
+    const waPhone = CONFIG.phones?.[0]?.whatsapp || "919779873685";
+    return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function renderReceiptCards(orderRecord, waUrl) {
+    const itemsSummary = orderRecord.items
+      .map((it) => `${escapeHtml(it.name)}${it.size ? ` (${escapeHtml(it.size)})` : ""} × ${it.qty} = ₹${it.lineTotal}`)
+      .join("<br />");
+    const whenText = orderRecord.createdAtDisplay || new Date(orderRecord.createdAt || Date.now()).toLocaleString("en-IN");
+
+    const html = `
+      <strong>Order Confirmed: #${escapeHtml(orderRecord.orderId)}</strong><br />
+      <span style="font-size:0.78rem; color: var(--text-muted);">${escapeHtml(whenText)}</span><br />
+      <span>Name: <strong>${escapeHtml(orderRecord.customerName)}</strong> &bull; Phone: <strong>${escapeHtml(orderRecord.customerPhone)}</strong></span><br />
+      ${orderRecord.deliveryAddress ? `<span>Address: ${escapeHtml(orderRecord.deliveryAddress)}</span><br />` : ""}
+      <div style="margin: 0.45rem 0; padding: 0.45rem 0; border-top: 1px dashed rgba(6,26,43,0.2); border-bottom: 1px dashed rgba(6,26,43,0.2);">
+        ${itemsSummary}
+      </div>
+      <div><strong>Total: ₹${orderRecord.subtotal}</strong> &bull; ${orderRecord.freeDelivery ? "FREE Delivery" : `Free Delivery above ₹${CONFIG.freeDeliveryThreshold}`}</div>
+      <div style="margin-top: 0.55rem;">
+        <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%; padding: 0.5rem 0.9rem; font-size: 0.8rem;">
+          Open WhatsApp (Order #${escapeHtml(orderRecord.orderId)})
+        </a>
+      </div>
+    `;
+
+    [els.orderReceiptBox, els.drawerReceiptBox].forEach((box) => {
+      if (box) {
+        box.innerHTML = html;
+        box.hidden = false;
+      }
+    });
+  }
+
+  async function processBasketOrder({ fromDrawer = false, redirectToWhatsApp = false } = {}) {
     const { entries } = getCartEntries();
     if (entries.length === 0) {
-      showToast("Please add at least one dish to your basket first");
+      if (fromDrawer || redirectToWhatsApp) {
+        showToast("Add at least one dish to your basket first!");
+        setCartDrawer(true);
+      } else {
+        showToast("Please add at least one dish to your basket first");
+      }
       return;
     }
 
-    const customerName = els.orderCustomerName.value.trim();
-    const customerPhone = els.orderCustomerPhone.value.trim();
-    const deliveryAddress = els.orderDeliveryAddress.value.trim();
-    const notes = els.orderNotes.value.trim();
+    // Read directly from the active panel first, falling back to synced state
+    const nameInput = fromDrawer ? els.drawerCustomerName : els.orderCustomerName;
+    const phoneInput = fromDrawer ? els.drawerCustomerPhone : els.orderCustomerPhone;
+    const addrInput = fromDrawer ? els.drawerDeliveryAddress : els.orderDeliveryAddress;
+    const notesInput = fromDrawer ? els.drawerOrderNotes : els.orderNotes;
+
+    const synced = getSyncedCustomerFields();
+    const customerName = (nameInput?.value.trim() || synced.name).trim();
+    const customerPhone = (phoneInput?.value.trim() || synced.phone).trim();
+    const deliveryAddress = (addrInput?.value.trim() || synced.deliveryAddress).trim();
+    const notes = (notesInput?.value.trim() || synced.notes).trim();
 
     if (customerName.length < 2) {
-      showToast("Please enter your full name");
-      els.orderCustomerName.focus();
+      showToast("Please enter your Name in the Order Basket before WhatsApp");
+      if (fromDrawer || redirectToWhatsApp) {
+        setCartDrawer(true);
+        window.setTimeout(() => els.drawerCustomerName?.focus(), 180);
+      } else {
+        els.orderCustomerName?.focus();
+      }
       return;
     }
     if (customerPhone.replace(/[^0-9]/g, "").length < 10) {
-      showToast("Please enter a valid 10-digit mobile number");
-      els.orderCustomerPhone.focus();
+      showToast("Please enter a valid 10-digit Phone Number before WhatsApp");
+      if (fromDrawer || redirectToWhatsApp) {
+        setCartDrawer(true);
+        window.setTimeout(() => els.drawerCustomerPhone?.focus(), 180);
+      } else {
+        els.orderCustomerPhone?.focus();
+      }
       return;
     }
+
+    setSyncedCustomerFields({ name: customerName, phone: customerPhone, deliveryAddress, notes });
+    saveCustomerToStorage();
 
     const payload = {
       customerName,
@@ -714,50 +923,62 @@
       }))
     };
 
-    els.submitBackendOrderBtn.disabled = true;
-    els.submitBackendOrderBtn.textContent = "Verifying & Saving...";
+    const actionBtns = [els.submitBackendOrderBtn, els.inlineWhatsappCheckout, els.drawerWhatsappCheckout].filter(Boolean);
+    actionBtns.forEach((b) => { b.disabled = true; });
+    if (els.drawerWhatsappCheckout) els.drawerWhatsappCheckout.textContent = "Generating Order ID...";
+    if (els.inlineWhatsappCheckout) els.inlineWhatsappCheckout.textContent = "Generating Order ID...";
+    if (els.submitBackendOrderBtn) els.submitBackendOrderBtn.textContent = "Verifying & Saving...";
 
     try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Unable to save order.");
-      }
-
-      const itemsSummary = data.items
-        .map((it) => `${it.name}${it.size ? ` (${it.size})` : ""} × ${it.qty} = ₹${it.lineTotal}`)
-        .join("<br />");
-
-      els.orderReceiptBox.innerHTML = `
-        <strong>Order Receipt Logged: #${escapeHtml(data.orderId)}</strong><br />
-        <span>Customer: ${escapeHtml(data.customerName)} (${escapeHtml(data.customerPhone)})</span><br />
-        ${data.deliveryAddress ? `<span>Address: ${escapeHtml(data.deliveryAddress)}</span><br />` : ""}
-        <div style="margin: 0.45rem 0; padding: 0.45rem 0; border-top: 1px dashed rgba(6,26,43,0.2); border-bottom: 1px dashed rgba(6,26,43,0.2);">
-          ${itemsSummary}
-        </div>
-        <div><strong>Verified Total: ₹${data.subtotal}</strong> &bull; ${data.freeDelivery ? "Qualifies for FREE Delivery" : "Free Delivery applies above ₹150"}</div>
-        <div style="margin-top: 0.5rem;">
-          <button type="button" class="btn btn-whatsapp" data-whatsapp-receipt="${escapeHtml(data.orderId)}" style="padding: 0.45rem 0.9rem; font-size: 0.78rem;">
-            Send Receipt #${escapeHtml(data.orderId)} on WhatsApp
-          </button>
-        </div>
-      `;
-      els.orderReceiptBox.hidden = false;
-      showToast(`Order #${data.orderId} saved!`);
-    } catch (err) {
+      let orderRecord;
       if (window.location.protocol === "file:") {
-        showToast("Opened locally without server — use Send Order on WhatsApp below!");
+        const subtotal = entries.reduce((sum, en) => sum + en.lineTotal, 0);
+        const now = new Date();
+        orderRecord = {
+          orderId: `DD-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`,
+          customerName,
+          customerPhone,
+          deliveryAddress,
+          notes,
+          items: entries.map((en) => ({ name: en.item.name, size: en.size, qty: en.qty, lineTotal: en.lineTotal })),
+          subtotal,
+          freeDelivery: subtotal >= CONFIG.freeDeliveryThreshold,
+          createdAt: now.toISOString(),
+          createdAtDisplay: now.toLocaleString("en-IN")
+        };
       } else {
-        showToast(err.message || "Could not reach backend server");
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        orderRecord = await res.json();
+        if (!res.ok) throw new Error(orderRecord.error || "Unable to save order.");
       }
+
+      const waUrl = buildWhatsAppOrderUrl(orderRecord);
+      renderReceiptCards(orderRecord, waUrl);
+      showToast(`Order #${orderRecord.orderId} saved!`);
+
+      if (redirectToWhatsApp) {
+        const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+        if (!popup) {
+          window.location.href = waUrl;
+        }
+      }
+    } catch (err) {
+      showToast(err.message || "Could not place order. Please try again.");
     } finally {
-      els.submitBackendOrderBtn.disabled = false;
-      els.submitBackendOrderBtn.textContent = "Confirm Order & Get Receipt";
+      actionBtns.forEach((b) => { b.disabled = false; });
+      if (els.drawerWhatsappCheckout) els.drawerWhatsappCheckout.textContent = "Confirm & Order via WhatsApp";
+      if (els.inlineWhatsappCheckout) els.inlineWhatsappCheckout.textContent = "Save Order & Send on WhatsApp";
+      if (els.submitBackendOrderBtn) els.submitBackendOrderBtn.textContent = "Confirm Order & Get Order ID";
     }
+  }
+
+  async function handleBackendOrderSubmit(e) {
+    e.preventDefault();
+    await processBasketOrder({ fromDrawer: false, redirectToWhatsApp: false });
   }
 
   async function handleInquirySubmit(e) {
@@ -801,24 +1022,8 @@
     }
   }
 
-  function openWhatsAppOrder() {
-    const { entries, subtotal } = getCartEntries();
-    let text = "Hello Desi & Delicious! I would like to place an order.";
-
-    if (entries.length > 0) {
-      const lines = entries.map(
-        ({ item, size, qty, lineTotal }) =>
-          `- ${item.name}${size ? ` (${size})` : ""} x ${qty} = ₹${lineTotal}`
-      );
-      const deliveryNote = subtotal > CONFIG.freeDeliveryThreshold
-        ? "Qualifies for FREE delivery (above ₹150)"
-        : `Subtotal: ₹${subtotal} (Free delivery applies on orders above ₹150)`;
-
-      text = `Hello Desi & Delicious! I would like to place an order:\n\n${lines.join("\n")}\n\nEstimated Total: ₹${subtotal}\n${deliveryNote}\n\nPlease confirm availability.`;
-    }
-
-    const phone = CONFIG.phones[0].whatsapp;
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  function openWhatsAppOrder(fromDrawer = false) {
+    processBasketOrder({ fromDrawer, redirectToWhatsApp: true });
   }
 
   /* ========================================================================
@@ -1016,13 +1221,39 @@
       showToast("Order basket cleared");
     });
 
-    els.inlineWhatsappCheckout.addEventListener("click", openWhatsAppOrder);
-    els.drawerWhatsappCheckout.addEventListener("click", openWhatsAppOrder);
-    els.sectionWhatsappOrderBtn.addEventListener("click", openWhatsAppOrder);
-    els.floatingWhatsappBtn.addEventListener("click", openWhatsAppOrder);
+    els.inlineWhatsappCheckout.addEventListener("click", () => openWhatsAppOrder(false));
+    els.drawerWhatsappCheckout.addEventListener("click", () => openWhatsAppOrder(true));
+    els.sectionWhatsappOrderBtn.addEventListener("click", () => openWhatsAppOrder(true));
+    els.floatingWhatsappBtn.addEventListener("click", () => openWhatsAppOrder(true));
+
+    [
+      [els.orderCustomerName, els.drawerCustomerName],
+      [els.orderCustomerPhone, els.drawerCustomerPhone],
+      [els.orderDeliveryAddress, els.drawerDeliveryAddress],
+      [els.orderNotes, els.drawerOrderNotes]
+    ].forEach(([inlineEl, drawerEl]) => {
+      if (inlineEl) {
+        inlineEl.addEventListener("input", () => {
+          if (drawerEl) drawerEl.value = inlineEl.value;
+          saveCustomerToStorage();
+        });
+      }
+      if (drawerEl) {
+        drawerEl.addEventListener("input", () => {
+          if (inlineEl) inlineEl.value = drawerEl.value;
+          saveCustomerToStorage();
+        });
+      }
+    });
 
     if (els.backendOrderForm) {
       els.backendOrderForm.addEventListener("submit", handleBackendOrderSubmit);
+    }
+    if (els.drawerOrderForm) {
+      els.drawerOrderForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        openWhatsAppOrder(true);
+      });
     }
     if (els.inquiryForm) {
       els.inquiryForm.addEventListener("submit", handleInquirySubmit);
@@ -1030,18 +1261,6 @@
     if (els.mobileBarBtn) {
       els.mobileBarBtn.addEventListener("click", () => setCartDrawer(true));
     }
-    document.addEventListener("click", (e) => {
-      const recBtn = e.target.closest("[data-whatsapp-receipt]");
-      if (recBtn) {
-        const orderId = recBtn.getAttribute("data-whatsapp-receipt");
-        const { entries, subtotal } = getCartEntries();
-        const lines = entries.map(({ item, size, qty, lineTotal }) => `- ${item.name}${size ? ` (${size})` : ""} x ${qty} = ₹${lineTotal}`);
-        const name = els.orderCustomerName.value.trim();
-        const addr = els.orderDeliveryAddress.value.trim();
-        const msg = `Hello Desi & Delicious!\nOrder Ref: #${orderId}\nName: ${name}${addr ? `\nAddress: ${addr}` : ""}\n\n${lines.join("\n")}\n\nTotal: ₹${subtotal}\nPlease confirm!`;
-        window.open(`https://wa.me/${CONFIG.phones[0].whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
-      }
-    });
 
     els.mobileMenuOpen.addEventListener("click", () => setMobileDrawer(true));
     els.mobileMenuClose.addEventListener("click", () => setMobileDrawer(false));
@@ -1099,6 +1318,7 @@
         state.activeCategory = CATEGORIES[0]?.id || "all";
       }
 
+      applyBrandAndTheme(CONFIG);
       renderHeroCarousel();
       renderCravings();
       renderMenuTabs();
@@ -1113,6 +1333,8 @@
   }
 
   function init() {
+    loadSavedCustomer();
+    applyBrandAndTheme(CONFIG);
     renderHeroCarousel();
     renderCravings();
     renderMenuTabs();

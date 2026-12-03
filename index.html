@@ -58,7 +58,7 @@
       <a href="#home" class="brand-link" aria-label="Desi & Delicious Home">
         <img src="assets/images/dd-logo.jpg" alt="Desi & Delicious Official D&D Logo" class="dd-logo-badge brand-logo-img" width="48" height="48" />
         <span class="brand-text">
-          <span class="brand-name">Desi &amp; Delicious</span>
+          <span class="brand-name" data-brand-field="brandName">Desi &amp; Delicious</span>
           <span class="brand-sub"><span class="veg-symbol" aria-hidden="true"></span> 100% Pure Veg</span>
         </span>
       </a>
@@ -537,10 +537,10 @@
               <input type="text" id="orderNotes" class="dd-input" placeholder="Special instructions (optional)" aria-label="Special instructions" />
               <div style="display: grid; grid-template-columns: 1fr; gap: 0.6rem;">
                 <button type="submit" class="btn btn-gold" id="submitBackendOrderBtn" style="width: 100%;">
-                  Confirm Order &amp; Get Receipt
+                  Confirm Order &amp; Get Order ID
                 </button>
                 <button type="button" class="btn btn-whatsapp" id="inlineWhatsappCheckout" style="width: 100%;">
-                  Send Order on WhatsApp
+                  Save Order &amp; Send on WhatsApp
                 </button>
               </div>
             </form>
@@ -674,8 +674,8 @@
           <div class="footer-brand-head">
             <img src="assets/images/dd-logo.jpg" alt="Desi & Delicious Official D&D Logo" class="dd-logo-badge" width="68" height="68" loading="lazy" />
             <div>
-              <h2 style="font-family: var(--font-heading); font-size: 1.4rem; color: var(--white); margin: 0;">Desi &amp; Delicious</h2>
-              <p class="script-accent" style="color: var(--gold-main); font-size: 1.15rem; margin: 0;">Desi Bhi, Delicious Bhi</p>
+              <h2 style="font-family: var(--font-heading); font-size: 1.4rem; color: var(--white); margin: 0;" data-brand-field="brandName">Desi &amp; Delicious</h2>
+              <p class="script-accent" style="color: var(--gold-main); font-size: 1.15rem; margin: 0;" data-brand-field="tagline">Desi Bhi, Delicious Bhi</p>
             </div>
           </div>
           <p style="font-size: 0.88rem; margin: 0; max-width: 340px;">
@@ -709,18 +709,13 @@
         <div>
           <h3 class="footer-heading">Visit &amp; Contact</h3>
           <ul class="footer-links">
-            <li>Near Golden Gym, Law Gate, LPU, Phagwara, Punjab, India</li>
-            <li>Hours: 10:00 AM – 11:00 PM</li>
-            <li><a href="tel:9779873685">Phone: 97798-73685</a></li>
-            <li><a href="tel:7087012344">Phone: 70870-12344</a></li>
+            <li data-brand-field="address">Near Golden Gym, Law Gate, LPU, Phagwara, Punjab, India</li>
+            <li>Hours: <span data-brand-field="hours">10:00 AM – 11:00 PM</span></li>
+            <li><a href="tel:9779873685" data-brand-phone="0">Phone: 97798-73685</a></li>
+            <li><a href="tel:7087012344" data-brand-phone="1">Phone: 70870-12344</a></li>
             <li>
-              <a href="https://www.instagram.com/desindelicious1/" target="_blank" rel="noopener noreferrer">
+              <a href="https://www.instagram.com/desindelicious1/" target="_blank" rel="noopener noreferrer" data-brand-ig="link">
                 Instagram: @desindelicious1
-              </a>
-            </li>
-            <li>
-              <a href="admin.html" style="color: var(--gold-main); font-weight: 600;">
-                Admin Panel &rarr;
               </a>
             </li>
           </ul>
@@ -728,8 +723,8 @@
       </div>
 
       <div class="footer-bottom">
-        <span>&copy; 2026 Desi &amp; Delicious. All Rights Reserved.</span>
-        <span>Free Home Delivery on Orders Above ₹150</span>
+        <span>&copy; 2026 <span data-brand-field="brandName">Desi &amp; Delicious</span>. All Rights Reserved.</span>
+        <span data-brand-field="freeDeliveryBanner">Free Home Delivery on Orders Above ₹150</span>
       </div>
     </div>
   </footer>
@@ -759,19 +754,30 @@
         </div>
       </div>
       <div class="cart-items-list" id="drawerCartList" style="max-height: none;"></div>
+
+      <form class="dd-form dd-drawer-form" id="drawerOrderForm" novalidate>
+        <p style="font-size: 0.78rem; font-weight: 700; color: var(--navy); margin: 0;">
+          Customer Details (Required before WhatsApp)
+        </p>
+        <input type="text" id="drawerCustomerName" class="dd-input" placeholder="Your Full Name *" required minlength="2" aria-label="Customer Full Name" autocomplete="name" />
+        <input type="tel" id="drawerCustomerPhone" class="dd-input" placeholder="10-Digit Mobile Number *" required aria-label="Customer Mobile Number" autocomplete="tel" />
+        <input type="text" id="drawerDeliveryAddress" class="dd-input" placeholder="Delivery Address / Hostel / Room (optional)" aria-label="Delivery Address" />
+        <input type="text" id="drawerOrderNotes" class="dd-input" placeholder="Special instructions (optional)" aria-label="Special instructions" />
+      </form>
+      <div class="order-receipt-card" id="drawerReceiptBox" hidden></div>
     </div>
 
     <div class="cart-drawer-footer">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.45rem;">
         <span style="font-weight: 600; color: var(--navy);">Subtotal</span>
         <strong style="font-size: 1.3rem; color: var(--navy);" id="drawerCartTotal">₹0</strong>
       </div>
-      <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.9rem;">
-        Clicking below opens WhatsApp with your itemized order summary for confirmation with our team.
+      <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.75rem;">
+        Saves your Order ID, Name &amp; Phone to our kitchen log, then opens WhatsApp with your receipt.
       </p>
       <div style="display: grid; grid-template-columns: 1fr; gap: 0.55rem;">
         <button type="button" class="btn btn-whatsapp" id="drawerWhatsappCheckout" style="width: 100%;">
-          Order via WhatsApp
+          Confirm &amp; Order via WhatsApp
         </button>
         <a href="tel:9779873685" class="btn btn-outline-navy" style="width: 100%;">
           Call 97798-73685 to Order

@@ -3,6 +3,7 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/super-admin", "destination": "/super-admin.html" },
     { "source": "/api/(.*)", "destination": "/api/index?route=$1" }
   ]
 }
