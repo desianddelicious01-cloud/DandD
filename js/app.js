@@ -474,7 +474,7 @@
 
   function renderFooterCategories() {
     els.footerCategoryLinks.innerHTML = CATEGORIES.map((cat) => `
-      <li><button type="button" data-footer-cat="${escapeHtml(cat.id)}">${escapeHtml(cat.name)}</button></li>
+      <li><a href="menu/${escapeHtml(cat.id)}.html">${escapeHtml(cat.name)}</a></li>
     `).join("");
   }
 
@@ -1361,6 +1361,10 @@
   }
 
   function init() {
+    const urlCat = new URLSearchParams(window.location.search).get("category");
+    if (urlCat && (urlCat === "all" || CATEGORY_MAP.has(urlCat))) {
+      state.activeCategory = urlCat;
+    }
     loadSavedCustomer();
     applyBrandAndTheme(CONFIG);
     renderHeroCarousel();
@@ -1374,6 +1378,11 @@
     bindEvents();
     setupScrollBehaviors();
     syncWithBackendCMS();
+    if (urlCat) {
+      window.setTimeout(() => {
+        document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+      }, 150);
+    }
   }
 
   init();

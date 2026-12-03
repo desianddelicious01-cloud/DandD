@@ -90,6 +90,8 @@ $workerScript = {
     ".webp" = "image/webp"
     ".svg"  = "image/svg+xml"
     ".ico"  = "image/x-icon"
+    ".xml"  = "application/xml; charset=utf-8"
+    ".txt"  = "text/plain; charset=utf-8"
   }
 
   function Send-Response($stream, $statusCode, $statusText, $contentType, [byte[]]$bodyBytes, $cacheHeader, $extraHeaders) {
@@ -921,6 +923,7 @@ $workerScript = {
     # --- STATIC FILE SERVING ---
     if ($path -eq "/admin" -or $path -eq "/admin/") { $path = "/admin.html" }
     if ($path -eq "/super-admin" -or $path -eq "/super-admin/") { $path = "/super-admin.html" }
+    if ($path -match '^/menu/([a-z0-9-]+)$') { $path = "/menu/$($Matches[1]).html" }
     $cleanPath = ($path.TrimStart('/') -replace '/', '\')
     $cleanPath = [System.Uri]::UnescapeDataString($cleanPath)
     if ([string]::IsNullOrEmpty($cleanPath)) { $cleanPath = "index.html" }
