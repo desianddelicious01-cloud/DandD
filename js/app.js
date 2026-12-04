@@ -13,6 +13,8 @@
   let ITEM_MAP = new Map(MENU_ITEMS.map((item) => [item.id, item]));
   const STORAGE_KEY = "dd_cart_v1";
   const CUSTOMER_STORAGE_KEY = "dd_customer_v1";
+  const UI_MODE_KEY = "dd_ui_mode";
+  const REVIEWS_KEY = "dd_reviews_v1";
 
   const THEME_VAR_MAP = {
     bgPrimary: "--bg-primary",
@@ -140,7 +142,17 @@
     mobileStickyBar: document.getElementById("mobileStickyBar"),
     mobileBarSummary: document.getElementById("mobileBarSummary"),
     mobileBarDelivery: document.getElementById("mobileBarDelivery"),
-    mobileBarBtn: document.getElementById("mobileBarBtn")
+    mobileBarBtn: document.getElementById("mobileBarBtn"),
+    themeToggleBtn: document.getElementById("themeToggleBtn"),
+    mobileThemeToggleBtn: document.getElementById("mobileThemeToggleBtn"),
+    customerReviewsList: document.getElementById("customerReviewsList"),
+    reviewForm: document.getElementById("reviewForm"),
+    revName: document.getElementById("revName"),
+    revRating: document.getElementById("revRating"),
+    revDish: document.getElementById("revDish"),
+    revComment: document.getElementById("revComment"),
+    submitReviewBtn: document.getElementById("submitReviewBtn"),
+    reviewStatusMsg: document.getElementById("reviewStatusMsg")
   };
 
   function loadCart() {
@@ -782,14 +794,61 @@
       });
     }
     if (cfg.theme && typeof cfg.theme === "object") {
-      const rootStyle = document.documentElement.style;
-      Object.entries(THEME_VAR_MAP).forEach(([key, cssVar]) => {
-        if (cfg.theme[key]) rootStyle.setProperty(cssVar, cfg.theme[key]);
-      });
-      if (cfg.theme.navy) {
-        const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute("content", cfg.theme.navy);
+      if (document.documentElement.getAttribute("data-theme") !== "dark") {
+        const rootStyle = document.documentElement.style;
+        Object.entries(THEME_VAR_MAP).forEach(([key, cssVar]) => {
+          if (cfg.theme[key]) rootStyle.setProperty(cssVar, cfg.theme[key]);
+        });
+        if (cfg.theme.navy) {
+          const metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute("content", cfg.theme.navy);
+        }
       }
+    }
+  }
+
+  function getUiTheme() {
+    try {
+      const saved = localStorage.getItem(UI_MODE_KEY);
+      if (saved === "dark" || saved === "light") return saved;
+    } catch {
+      // Ignore storage error
+    }
+    return "light";
+  }
+
+  function applyUiTheme(mode) {
+    const isDark = mode === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    try {
+      localStorage.setItem(UI_MODE_KEY, isDark ? "dark" : "light");
+    } catch {
+      // Ignore storage error
+    }
+
+    const rootStyle = document.documentElement.style;
+    if (isDark) {
+      Object.values(THEME_VAR_MAP).forEach((cssVar) => rootStyle.removeProperty(cssVar));
+    } else {
+      applyBrandAndTheme(CONFIG);
+    }
+
+    if (els.themeToggleBtn) {
+      const moon = els.themeToggleBtn.querySelector(".theme-icon-moon");
+      const sun = els.themeToggleBtn.querySelector(".theme-icon-sun");
+      const label = els.themeToggleBtn.querySelector(".theme-toggle-label");
+      if (moon) moon.style.display = isDark ? "none" : "inline";
+      if (sun) sun.style.display = isDark ? "inline" : "none";
+      if (label) label.textContent = isDark ? "Light" : "Dark";
+      els.themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+    }
+    if (els.mobileThemeToggleBtn) {
+      els.mobileThemeToggleBtn.textContent = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", isDark ? "#07131F" : (CONFIG?.theme?.navy || "#061A2B"));
     }
   }
 
@@ -1047,6 +1106,111 @@
     }
   }
 
+  function loadReviews() {
+    try {
+      const raw = localStorage.getItem(REVIEWS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveReviews(list) {
+    try {
+      localStorage.setItem(REVIEWS_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  function renderReviews() {
+    if (!els.customerReviewsList) return;
+    const reviews = loadReviews();
+    if (reviews.length === 0) {
+      els.customerReviewsList.innerHTML = `
+        <div class="review-card">
+          <div class="review-card-head">
+            <span class="review-card-name">Share the First Guest Review</span>
+            <span class="review-card-stars" aria-hidden="true">★★★★★</span>
+          </div>
+          <p class="review-card-text">
+            Serving Happiness, Spreading Deliciousness Since 2024 near Law Gate, LPU. Ordered our Dosas, Veg Thalis, or Paneer Specials recently? Leave your feedback using the form next to this box!
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    els.customerReviewsList.innerHTML = reviews
+      .slice(0, 8)
+      .map((rev) => {
+        const rating = Math.min(5, Math.max(1, Number(rev.rating) || 5));
+        const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+        return `
+          <article class="review-card">
+            <div class="review-card-head">
+              <span class="review-card-name">${escapeHtml(rev.name)}</span>
+              <span class="review-card-stars" aria-label="${rating} out of 5 stars">${stars}</span>
+            </div>
+            ${rev.dish ? `<span class="review-card-dish">${escapeHtml(rev.dish)}</span>` : ""}
+            <p class="review-card-text">${escapeHtml(rev.comment)}</p>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  async function handleReviewSubmit(e) {
+    e.preventDefault();
+    if (!els.revName || !els.revComment) return;
+    const name = els.revName.value.trim();
+    const rating = Number(els.revRating?.value || 5);
+    const dish = (els.revDish?.value || "").trim();
+    const comment = els.revComment.value.trim();
+
+    if (name.length < 2 || comment.length < 3) {
+      if (els.reviewStatusMsg) {
+        els.reviewStatusMsg.textContent = "Please enter your name and review feedback.";
+        els.reviewStatusMsg.style.color = "#B91C1C";
+        els.reviewStatusMsg.hidden = false;
+      }
+      return;
+    }
+
+    const reviews = loadReviews();
+    reviews.unshift({
+      name,
+      rating,
+      dish,
+      comment,
+      createdAt: new Date().toISOString()
+    });
+    saveReviews(reviews.slice(0, 20));
+    renderReviews();
+    els.reviewForm.reset();
+
+    if (els.reviewStatusMsg) {
+      els.reviewStatusMsg.textContent = "Thank you for reviewing Desi & Delicious!";
+      els.reviewStatusMsg.style.color = "#15803D";
+      els.reviewStatusMsg.hidden = false;
+    }
+    showToast("Thank you for your review!");
+
+    if (window.location.protocol !== "file:") {
+      fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          phone: "0000000000",
+          message: `[Review ${rating}/5${dish ? ` - ${dish}` : ""}] ${comment}`
+        })
+      }).catch(() => {});
+    }
+  }
+
   function openWhatsAppOrder(fromDrawer = false) {
     processBasketOrder({ fromDrawer, redirectToWhatsApp: true });
   }
@@ -1107,7 +1271,7 @@
       revealEls.forEach((el) => el.classList.add("is-revealed"));
     }
 
-    const sections = ["home", "about", "menu", "gallery", "location"]
+    const sections = ["home", "menu", "order", "special-offers", "tiffin-service", "reviews", "about", "location"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
 
@@ -1283,6 +1447,23 @@
     if (els.inquiryForm) {
       els.inquiryForm.addEventListener("submit", handleInquirySubmit);
     }
+    if (els.reviewForm) {
+      els.reviewForm.addEventListener("submit", handleReviewSubmit);
+    }
+    const toggleUiTheme = () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyUiTheme(next);
+      showToast(next === "dark" ? "Dark mode enabled" : "Light mode enabled");
+    };
+    if (els.themeToggleBtn) {
+      els.themeToggleBtn.addEventListener("click", toggleUiTheme);
+    }
+    if (els.mobileThemeToggleBtn) {
+      els.mobileThemeToggleBtn.addEventListener("click", () => {
+        toggleUiTheme();
+        setMobileDrawer(false);
+      });
+    }
     if (els.mobileBarBtn) {
       els.mobileBarBtn.addEventListener("click", () => setCartDrawer(true));
     }
@@ -1366,7 +1547,7 @@
       state.activeCategory = urlCat;
     }
     loadSavedCustomer();
-    applyBrandAndTheme(CONFIG);
+    applyUiTheme(getUiTheme());
     renderHeroCarousel();
     renderCravings();
     renderMenuTabs();
@@ -1375,6 +1556,7 @@
     renderGallery();
     renderFooterCategories();
     renderCartUI();
+    renderReviews();
     bindEvents();
     setupScrollBehaviors();
     syncWithBackendCMS();
