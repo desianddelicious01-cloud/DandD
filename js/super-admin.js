@@ -523,10 +523,10 @@
     { match: /THALI|EXTRA/i, catId: "indian-thali" },
     { match: /INDIAN BREADS|ROTI|PARANTHA/i, catId: "indian-breads" },
     { match: /RICE BOWLS/i, catId: "rice-bowls" },
-    { match: /^RICE$|JEERA RICE|BIRYANI/i, catId: "rice" },
+    { match: /RICE AND BIRYANI|^RICE$|JEERA RICE|BIRYANI/i, catId: "rice" },
     { match: /DAL SPECIALS|ALOO DELIGHTS|CLASSIC VEG|CURRIES/i, catId: "curries" },
     { match: /PANEER SPECIALS|MUSHROOM/i, catId: "paneer-mushrooms" },
-    { match: /BEVERAGES|MOJITO|KRUSHER/i, catId: "beverages" }
+    { match: /BEVERAGES|TEA|COFFEE|COLD DRINK|WATER BOTTLE|KRUSHER/i, catId: "beverages" }
   ];
 
   function detectCategoryHint(text, fallbackCatId) {

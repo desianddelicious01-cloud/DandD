@@ -12,6 +12,7 @@ window.DD_CONFIG = {
   logo: "assets/images/dd-logo.jpg",
   hours: "10:00 AM – 11:00 PM",
   freeDeliveryThreshold: 150,
+  deliveryFee: 20,
   theme: {
     bgPrimary: "#FAF2E1",
     bgSecondary: "#F2E2C4",
@@ -58,16 +59,16 @@ window.DD_HERO_SLIDES = [
     src: "assets/images/dish-dosa-brass.jpg",
     title: "Crisp Masala Dosa",
     badge: "Highly Ordered • South Indian",
-    priceLabel: "₹90",
+    priceLabel: "₹100",
     itemId: "ds-3",
     targetCategory: "dosas-uttapams"
   },
   {
     src: "assets/images/cat-south-indian.jpg",
-    title: "Bahubali Masala Dosa",
-    badge: "Crowd Favourite • Signature",
-    priceLabel: "₹300",
-    itemId: "ds-9",
+    title: "Paneer Masala Dosa",
+    badge: "Crowd Favourite • South Indian",
+    priceLabel: "₹130",
+    itemId: "ds-5",
     targetCategory: "dosas-uttapams"
   },
   {
@@ -94,27 +95,24 @@ window.DD_CATEGORIES = [
   { id: "appetizers", name: "Appetizers", shortDesc: "Choti Bhookh — burgers, Maggi, fries, sandwiches & noodles", image: "assets/images/cat-burger-fries.jpg" },
   { id: "indian-thali", name: "Indian Veg Thali", shortDesc: "Homestyle North Indian Thalis & Fresh Extras", image: "assets/images/hero-feast.jpg" },
   { id: "indian-breads", name: "Indian Breads", shortDesc: "Soft tawa rotis and hot stuffed paranthas", image: "assets/images/dish-paratha.jpg" },
-  { id: "rice", name: "Rice", shortDesc: "Jeera rice, matar pulao, biryani & fried rice", image: "assets/images/cat-fried-rice.jpg" },
+  { id: "rice", name: "Rice and Biryani", shortDesc: "Jeera rice, matar pulao, veg & paneer biryani, fried rice", image: "assets/images/cat-fried-rice.jpg" },
   { id: "rice-bowls", name: "Rice Bowls", shortDesc: "Half & Full Dal, Nutri, Chana, Rajma, Kadhi & Paneer bowls", image: "assets/images/cat-fried-rice.jpg" },
   { id: "curries", name: "Dal & Veg Curries", shortDesc: "Dal Specials, Aloo Delights & Classic Veg Curries", image: "assets/images/dish-chana-bhatura.jpg" },
   { id: "paneer-mushrooms", name: "Paneer & Mushrooms", shortDesc: "Rich creamy paneer & mushroom main course specials", image: "assets/images/dish-pasta-mix.jpg" },
-  { id: "beverages", name: "Beverages", shortDesc: "Lassi, refreshing mojitos, cold coffee & krushers", image: "assets/images/cat-breakfast.jpg" }
+  { id: "beverages", name: "Beverages", shortDesc: "Tea, coffee, lassi, cold drinks, water bottle, cold coffee & krushers", image: "assets/images/cat-breakfast.jpg" }
 ];
 
 window.DD_MENU_ITEMS = [
-  { id: "ds-1", categoryId: "dosas-uttapams", name: "Paper Dosa", description: "Ghee and Butter Charges Rs. 20 separately", price: 60, image: "assets/images/dish-dosa-paper.jpg" },
-  { id: "ds-2", categoryId: "dosas-uttapams", name: "Onion Dosa", description: "Ghee and Butter Charges Rs. 20 separately", price: 85, image: "assets/images/dish-dosa-brass.jpg" },
-  { id: "ds-3", categoryId: "dosas-uttapams", name: "Masala Dosa", description: "Highly Ordered • Crisp dosa with spiced potato filling", price: 90, popular: true, image: "assets/images/dish-dosa-brass.jpg" },
-  { id: "ds-4", categoryId: "dosas-uttapams", name: "Onion Masala Dosa", description: "Ghee and Butter Charges Rs. 20 separately", price: 95, image: "assets/images/dish-dosa-brass.jpg" },
-  { id: "ds-5", categoryId: "dosas-uttapams", name: "Paneer Dosa", description: "Highly Ordered • Stuffed with spiced grated paneer", price: 120, popular: true, image: "assets/images/dish-dosa-brass.jpg" },
-  { id: "ds-6", categoryId: "dosas-uttapams", name: "Rava Dosa", description: "Crispy semolina crepe served with sambar & chutneys", price: 140, image: "assets/images/dish-dosa-paper.jpg" },
-  { id: "ds-7", categoryId: "dosas-uttapams", name: "D & D Special Dosa", description: "Chef signature special dosa", price: 160, image: "assets/images/cat-south-indian.jpg" },
-  { id: "ds-8", categoryId: "dosas-uttapams", name: "Bahubali Paper Dosa", description: "Extra-large crisp Bahubali paper dosa", price: 180, image: "assets/images/dish-dosa-paper.jpg" },
-  { id: "ds-9", categoryId: "dosas-uttapams", name: "Bahubali Masala Dosa", description: "Highly Ordered • Giant Bahubali masala feast", price: 300, popular: true, image: "assets/images/cat-south-indian.jpg" },
-  { id: "ds-10", categoryId: "dosas-uttapams", name: "Bahubali Paneer Dosa", description: "Giant crisp dosa loaded with paneer masala", price: 350, image: "assets/images/cat-south-indian.jpg" },
-  { id: "ut-1", categoryId: "dosas-uttapams", name: "Onion Uttapam", price: 80, image: "assets/images/dish-uttapam.jpg" },
-  { id: "ut-2", categoryId: "dosas-uttapams", name: "Mix Veg Uttapam", price: 80, image: "assets/images/dish-uttapam.jpg" },
-  { id: "ut-3", categoryId: "dosas-uttapams", name: "Paneer Uttapam", price: 120, image: "assets/images/dish-uttapam.jpg" },
+  { id: "ds-1", categoryId: "dosas-uttapams", name: "Paper Dosa", description: "Ghee and Butter Charges Rs. 20 separately", price: 70, image: "assets/images/dish-dosa-paper.jpg" },
+  { id: "ds-2", categoryId: "dosas-uttapams", name: "Onion Dosa", description: "Ghee and Butter Charges Rs. 20 separately", price: 95, image: "assets/images/dish-dosa-brass.jpg" },
+  { id: "ds-3", categoryId: "dosas-uttapams", name: "Masala Dosa", description: "Highly Ordered • Crisp dosa with spiced potato filling", price: 100, popular: true, image: "assets/images/dish-dosa-brass.jpg" },
+  { id: "ds-4", categoryId: "dosas-uttapams", name: "Onion Masala Dosa", description: "Ghee and Butter Charges Rs. 20 separately", price: 105, image: "assets/images/dish-dosa-brass.jpg" },
+  { id: "ds-5", categoryId: "dosas-uttapams", name: "Paneer Dosa", description: "Highly Ordered • Stuffed with spiced grated paneer", price: 130, popular: true, image: "assets/images/dish-dosa-brass.jpg" },
+  { id: "ds-6", categoryId: "dosas-uttapams", name: "Rava Dosa", description: "Crispy semolina crepe served with sambar & chutneys", price: 150, image: "assets/images/dish-dosa-paper.jpg" },
+  { id: "ds-7", categoryId: "dosas-uttapams", name: "D & D Special Dosa", description: "Chef signature special dosa", price: 170, image: "assets/images/cat-south-indian.jpg" },
+  { id: "ut-1", categoryId: "dosas-uttapams", name: "Onion Uttapam", price: 90, image: "assets/images/dish-uttapam.jpg" },
+  { id: "ut-2", categoryId: "dosas-uttapams", name: "Mix Veg Uttapam", price: 90, image: "assets/images/dish-uttapam.jpg" },
+  { id: "ut-3", categoryId: "dosas-uttapams", name: "Paneer Uttapam", price: 130, image: "assets/images/dish-uttapam.jpg" },
 
   { id: "ss-1", categoryId: "south-specials", name: "Vada Sambar (2 Pcs)", price: 70, image: "assets/images/dish-idli-sambar.jpg" },
   { id: "ss-2", categoryId: "south-specials", name: "Idli Sambar (4 Pcs)", description: "Highly Ordered • Soft steamed idlis with hot sambar", price: 70, popular: true, image: "assets/images/dish-idli-sambar.jpg" },
@@ -187,30 +185,31 @@ window.DD_MENU_ITEMS = [
   { id: "pm-12", categoryId: "paneer-mushrooms", name: "Paneer Bhurji", description: "Crumbled paneer cooked with butter, spices and herbs.", sizes: { Half: 180, Full: 250 }, image: "assets/images/dish-chana-bhatura.jpg" },
 
   { id: "bv-1", categoryId: "beverages", name: "Lassi", price: 50, image: "assets/images/cat-breakfast.jpg" },
-  { id: "bv-2", categoryId: "beverages", name: "Blueberry Mojito", price: 70, image: "assets/images/cat-pasta.jpg" },
-  { id: "bv-3", categoryId: "beverages", name: "Green Apple Mojito", price: 70, image: "assets/images/cat-pasta.jpg" },
-  { id: "bv-4", categoryId: "beverages", name: "Blood Orange Mojito", price: 70, image: "assets/images/cat-pasta.jpg" },
+  { id: "bv-2", categoryId: "beverages", name: "Tea", description: "Hot freshly brewed desi chai", price: 25, image: "assets/images/cat-breakfast.jpg" },
+  { id: "bv-3", categoryId: "beverages", name: "Coffee", description: "Rich hot brewed coffee", price: 20, image: "assets/images/cat-breakfast.jpg" },
+  { id: "bv-4", categoryId: "beverages", name: "Cold Drink", description: "Chilled soft drinks — billed at MRP", price: 0, mrpBased: true, priceDisplay: "MRP", image: "assets/images/cat-breakfast.jpg" },
+  { id: "bv-8", categoryId: "beverages", name: "Water Bottle", description: "Packaged drinking water — billed at MRP", price: 0, mrpBased: true, priceDisplay: "MRP", image: "assets/images/cat-breakfast.jpg" },
   { id: "bv-5", categoryId: "beverages", name: "Cold Coffee", price: 80, image: "assets/images/cat-breakfast.jpg" },
   { id: "bv-6", categoryId: "beverages", name: "Oreo Krusher", price: 80, image: "assets/images/cat-burger-fries.jpg" },
   { id: "bv-7", categoryId: "beverages", name: "KitKat Krusher", price: 80, image: "assets/images/cat-burger-fries.jpg" }
 ];
 
 window.DD_CRAVINGS = [
-  { title: "Dosas & Uttapams", subtitle: "Masala, Paneer, Rava & Bahubali Dosas + Uttapams", targetCategory: "dosas-uttapams", image: "assets/images/dish-dosa-brass.jpg", cta: "Explore Dosas" },
+  { title: "Dosas & Uttapams", subtitle: "Paper, Onion, Masala, Paneer, Rava Dosas & Uttapams", targetCategory: "dosas-uttapams", image: "assets/images/dish-dosa-brass.jpg", cta: "Explore Dosas" },
   { title: "South Specials", subtitle: "Idli Sambar, Vada Sambar, Punugullu & Sambar Rice", targetCategory: "south-specials", image: "assets/images/dish-idli-sambar.jpg", cta: "Explore South Specials" },
   { title: "Indian Veg Thali", subtitle: "Budget, Special & D&D Full Meal Pure Veg Thalis", targetCategory: "indian-thali", image: "assets/images/hero-feast.jpg", cta: "Explore Thalis" },
   { title: "Choti Bhookh", subtitle: "Burgers, Peri Peri Fries, Maggi, Sandwiches & Noodles", targetCategory: "appetizers", image: "assets/images/cat-burger-fries.jpg", cta: "Explore Appetizers" },
-  { title: "Rice Bowls & Biryani", subtitle: "Rajma, Chana, Kadhi, Paneer Bowls & Veg Biryani", targetCategory: "rice-bowls", image: "assets/images/cat-fried-rice.jpg", cta: "Explore Rice Bowls" },
+  { title: "Rice and Biryani", subtitle: "Rajma, Chana, Kadhi, Paneer Bowls & Veg Biryani", targetCategory: "rice", image: "assets/images/cat-fried-rice.jpg", cta: "Explore Rice & Biryani" },
   { title: "Paneer & Dal Tadka", subtitle: "Butter Paneer Masala, Kadai Paneer, Lababdar & Dal", targetCategory: "paneer-mushrooms", image: "assets/images/dish-pasta-mix.jpg", cta: "Explore Curries" }
 ];
 
-window.DD_SPECIAL_DISH_IDS = ["th-2", "ds-3", "ds-9", "ss-2", "ap-5", "pm-9"];
+window.DD_SPECIAL_DISH_IDS = ["th-2", "ds-3", "ds-5", "ss-2", "ap-5", "pm-9"];
 
 window.DD_GALLERY = [
   { src: "assets/images/hero-feast.jpg", title: "D&D Special Veg Thali Spread", category: "Indian Veg Thali", tall: true },
   { src: "assets/images/dish-dosa-brass.jpg", title: "Crisp Masala & Paneer Dosa", category: "Dosas & Uttapams", tall: false },
   { src: "assets/images/dish-idli-sambar.jpg", title: "Idli & Vada Sambar", category: "South Specials", tall: false },
-  { src: "assets/images/cat-south-indian.jpg", title: "Bahubali Masala Dosa", category: "Dosas & Uttapams", tall: true },
+  { src: "assets/images/cat-south-indian.jpg", title: "Paneer Dosa & Uttapam Platter", category: "Dosas & Uttapams", tall: true },
   { src: "assets/images/cat-burger-fries.jpg", title: "Veg Burger & Peri Peri Fries", category: "Appetizers", tall: false },
   { src: "assets/images/cat-fried-rice.jpg", title: "Paneer & Rajma Rice Bowls", category: "Rice Bowls", tall: true },
   { src: "assets/images/dish-paratha.jpg", title: "Hot Stuffed Paranthas & Roti", category: "Indian Breads", tall: false },

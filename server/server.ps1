@@ -372,12 +372,16 @@ $workerScript = {
         }
         $lineTotal = $unitPrice * $qty
         $subtotal += $lineTotal
+        $isMrp = ($menuItem.mrpBased -eq $true) -or ($menuItem.priceDisplay -eq "MRP")
         $verifiedItems += [PSCustomObject]@{
-          itemId = $menuItem.id; name = $menuItem.name; size = $size; qty = $qty; unitPrice = $unitPrice; lineTotal = $lineTotal
+          itemId = $menuItem.id; name = $menuItem.name; size = $size; qty = $qty; unitPrice = $unitPrice; lineTotal = $lineTotal; mrpBased = $isMrp
         }
       }
 
       $threshold = [int]$menuObj.config.freeDeliveryThreshold
+      $isFree = ($subtotal -ge $threshold)
+      $delivFee = if ($isFree) { 0 } elseif ($menuObj.config.deliveryFee) { [int]$menuObj.config.deliveryFee } else { 20 }
+      $grandTotal = $subtotal + $delivFee
       $nowDt = Get-Date
       $orderRecord = [PSCustomObject]@{
         orderId = "DD-" + $nowDt.ToString("yyyyMMdd") + "-" + (Get-Random -Minimum 1000 -Maximum 9999)
@@ -388,7 +392,9 @@ $workerScript = {
         notes = $notes
         items = $verifiedItems
         subtotal = $subtotal
-        freeDelivery = ($subtotal -ge $threshold)
+        deliveryCharge = $delivFee
+        total = $grandTotal
+        freeDelivery = $isFree
         storageMode = "local-json"
         createdAt = $nowDt.ToString("o")
         createdAtDisplay = $nowDt.ToString("dd MMM yyyy, hh:mm tt")

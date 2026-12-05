@@ -522,13 +522,16 @@ module.exports = async (req, res) => {
         }
         const lineTotal = unitPrice * qty;
         subtotal += lineTotal;
-        verifiedItems.push({ itemId: item.id, name: item.name, size, qty, unitPrice, lineTotal });
+        verifiedItems.push({ itemId: item.id, name: item.name, size, qty, unitPrice, lineTotal, mrpBased: Boolean(item.mrpBased || item.priceDisplay === "MRP") });
       }
 
       const now = new Date();
       const stamp = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(now.getUTCDate()).padStart(2, "0")}`;
       const rand = Math.floor(1000 + Math.random() * 9000);
       const threshold = Number(menu.config.freeDeliveryThreshold || 150);
+      const freeDelivery = subtotal >= threshold;
+      const deliveryCharge = freeDelivery ? 0 : Number(menu.config.deliveryFee ?? 20);
+      const total = subtotal + deliveryCharge;
 
       const orderRecord = {
         orderId: `DD-${stamp}-${rand}`,
@@ -539,7 +542,9 @@ module.exports = async (req, res) => {
         notes,
         items: verifiedItems,
         subtotal,
-        freeDelivery: subtotal >= threshold,
+        deliveryCharge,
+        total,
+        freeDelivery,
         storageMode: getStorageMode(),
         createdAt: now.toISOString(),
         createdAtDisplay: formatIstDateTime(now)

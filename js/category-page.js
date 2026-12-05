@@ -97,7 +97,9 @@
       const hasSizes = Boolean(item.sizes && Object.keys(item.sizes).length > 0);
       const sizeKeys = hasSizes ? Object.keys(item.sizes) : [];
       const activeSize = hasSizes ? (selectedSizes[item.id] || sizeKeys[0]) : null;
+      const isMrp = Boolean(item.mrpBased || item.priceDisplay === "MRP");
       const price = hasSizes ? item.sizes[activeSize] : item.price;
+      const priceDisplay = isMrp ? "MRP" : `₹${price}`;
       const cartKey = activeSize ? `${item.id}:${activeSize}` : item.id;
       const inCartQty = cart[cartKey]?.qty || 0;
 
@@ -134,7 +136,7 @@
             ${item.description ? `<p class="menu-card-desc">${esc(item.description)}</p>` : ""}
             ${sizePickerHtml}
             <div class="menu-card-footer">
-              <span class="menu-price-pill">₹${price}</span>
+              <span class="menu-price-pill">${priceDisplay}</span>
               ${actionHtml}
             </div>
           </div>

@@ -97,6 +97,8 @@
     igGrid: document.getElementById("igGrid"),
     footerCategoryLinks: document.getElementById("footerCategoryLinks"),
     inlineCartList: document.getElementById("inlineCartList"),
+    inlineCartSubtotal: document.getElementById("inlineCartSubtotal"),
+    inlineDeliveryFee: document.getElementById("inlineDeliveryFee"),
     inlineCartTotal: document.getElementById("inlineCartTotal"),
     inlineDeliveryText: document.getElementById("inlineDeliveryText"),
     inlineDeliveryBar: document.getElementById("inlineDeliveryBar"),
@@ -107,10 +109,17 @@
     cartDrawer: document.getElementById("cartDrawer"),
     cartCloseBtn: document.getElementById("cartCloseBtn"),
     drawerCartList: document.getElementById("drawerCartList"),
+    drawerCartSubtotal: document.getElementById("drawerCartSubtotal"),
+    drawerDeliveryFee: document.getElementById("drawerDeliveryFee"),
     drawerCartTotal: document.getElementById("drawerCartTotal"),
     drawerDeliveryText: document.getElementById("drawerDeliveryText"),
     drawerDeliveryBar: document.getElementById("drawerDeliveryBar"),
     drawerWhatsappCheckout: document.getElementById("drawerWhatsappCheckout"),
+    waConfirmModal: document.getElementById("waConfirmModal"),
+    waConfirmBody: document.getElementById("waConfirmBody"),
+    waConfirmCloseBtn: document.getElementById("waConfirmCloseBtn"),
+    waConfirmLaunchBtn: document.getElementById("waConfirmLaunchBtn"),
+    waConfirmCopyBtn: document.getElementById("waConfirmCopyBtn"),
     lightbox: document.getElementById("lightbox"),
     lightboxImg: document.getElementById("lightboxImg"),
     lightboxCaption: document.getElementById("lightboxCaption"),
@@ -187,10 +196,19 @@
     return size ? `${itemId}:${size}` : itemId;
   }
 
+  function isMrpItem(item) {
+    return Boolean(item && (item.mrpBased || item.priceDisplay === "MRP"));
+  }
+
   function getItemPrice(item, size) {
     if (!item.sizes) return item.price;
     const key = size && Object.prototype.hasOwnProperty.call(item.sizes, size) ? size : getDefaultSize(item);
     return key ? item.sizes[key] : item.price;
+  }
+
+  function formatItemPriceDisplay(item, size) {
+    if (isMrpItem(item)) return "MRP";
+    return `₹${getItemPrice(item, size)}`;
   }
 
   let toastTimer = null;
@@ -422,7 +440,7 @@
       const activeSize = getSelectedSize(item);
       const priceText = item.sizes
         ? formatAllSizesPrice(item.sizes)
-        : `₹${item.price}`;
+        : formatItemPriceDisplay(item, activeSize);
 
       return `
         <article class="special-card">
@@ -519,7 +537,7 @@
   }
 
   function buildMenuCardFooterHtml(item, selectedSize) {
-    const activePrice = getItemPrice(item, selectedSize);
+    const priceLabel = formatItemPriceDisplay(item, selectedSize);
     const cartKey = getCartKey(item.id, selectedSize);
     const inCartQty = state.cart[cartKey]?.qty || 0;
 
@@ -538,7 +556,7 @@
       `;
 
     return `
-      <span class="menu-price-pill">₹${activePrice}</span>
+      <span class="menu-price-pill">${escapeHtml(priceLabel)}</span>
       ${actionHtml}
     `;
   }
@@ -663,18 +681,26 @@
     const entries = [];
     let subtotal = 0;
     let totalCount = 0;
+    let hasMrpItems = false;
 
     Object.entries(state.cart).forEach(([key, entry]) => {
       const item = ITEM_MAP.get(entry.itemId);
       if (!item || entry.qty <= 0) return;
-      const unitPrice = getItemPrice(item, entry.size);
+      const mrp = isMrpItem(item);
+      if (mrp) hasMrpItems = true;
+      const unitPrice = mrp ? 0 : getItemPrice(item, entry.size);
       const lineTotal = unitPrice * entry.qty;
       subtotal += lineTotal;
       totalCount += entry.qty;
-      entries.push({ key, item, size: entry.size, qty: entry.qty, unitPrice, lineTotal });
+      entries.push({ key, item, size: entry.size, qty: entry.qty, unitPrice, lineTotal, mrpBased: mrp });
     });
 
-    return { entries, subtotal, totalCount };
+    const threshold = Number(CONFIG.freeDeliveryThreshold || 150);
+    const baseDeliveryFee = Number(CONFIG.deliveryFee ?? 20);
+    const deliveryCharge = entries.length > 0 && subtotal < threshold ? baseDeliveryFee : 0;
+    const total = subtotal + deliveryCharge;
+
+    return { entries, subtotal, deliveryCharge, total, totalCount, hasMrpItems, freeDelivery: entries.length === 0 || subtotal >= threshold };
   }
 
   function renderCartListHtml(entries) {
@@ -687,13 +713,13 @@
       `;
     }
 
-    return entries.map(({ item, size, qty, unitPrice, lineTotal }) => `
+    return entries.map(({ item, size, qty, unitPrice, lineTotal, mrpBased }) => `
       <div class="cart-row">
         <div>
           <div class="cart-row-name">
             ${escapeHtml(item.name)}${size ? ` (${escapeHtml(formatSizeLabel(size))})` : ""}
           </div>
-          <div class="cart-row-meta">₹${unitPrice} &times; ${qty} = <strong>₹${lineTotal}</strong></div>
+          <div class="cart-row-meta">${mrpBased ? `MRP &times; ${qty} = <strong>As per MRP</strong>` : `₹${unitPrice} &times; ${qty} = <strong>₹${lineTotal}</strong>`}</div>
         </div>
         <div class="qty-stepper">
           <button type="button" class="qty-btn" data-qty-delta="-1" data-item-id="${escapeHtml(item.id)}" data-size="${size || ""}" aria-label="Remove one">-</button>
@@ -705,24 +731,31 @@
   }
 
   function renderCartUI() {
-    const { entries, subtotal, totalCount } = getCartEntries();
+    const { entries, subtotal, deliveryCharge, total, totalCount, hasMrpItems } = getCartEntries();
+    const mrpSuffix = hasMrpItems ? " + MRP" : "";
     els.navCartCount.textContent = String(totalCount);
-    els.inlineCartTotal.textContent = `₹${subtotal}`;
-    els.drawerCartTotal.textContent = `₹${subtotal}`;
+    if (els.inlineCartSubtotal) els.inlineCartSubtotal.textContent = `₹${subtotal}${mrpSuffix}`;
+    if (els.inlineDeliveryFee) els.inlineDeliveryFee.textContent = entries.length === 0 ? "₹0" : (deliveryCharge === 0 ? "FREE (₹0)" : `₹${deliveryCharge}`);
+    els.inlineCartTotal.textContent = `₹${total}${mrpSuffix}`;
+
+    if (els.drawerCartSubtotal) els.drawerCartSubtotal.textContent = `₹${subtotal}${mrpSuffix}`;
+    if (els.drawerDeliveryFee) els.drawerDeliveryFee.textContent = entries.length === 0 ? "₹0" : (deliveryCharge === 0 ? "FREE (₹0)" : `₹${deliveryCharge}`);
+    els.drawerCartTotal.textContent = `₹${total}${mrpSuffix}`;
     els.clearCartInlineBtn.hidden = entries.length === 0;
 
     const listHtml = renderCartListHtml(entries);
     els.inlineCartList.innerHTML = listHtml;
     els.drawerCartList.innerHTML = listHtml;
 
-    const threshold = CONFIG.freeDeliveryThreshold;
+    const threshold = Number(CONFIG.freeDeliveryThreshold || 150);
+    const feeAmt = Number(CONFIG.deliveryFee ?? 20);
     const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
     const remaining = Math.max(0, threshold - subtotal);
-    const deliveryMsg = subtotal === 0
-      ? `Add items worth ₹${threshold}+ to qualify for Free Home Delivery!`
+    const deliveryMsg = entries.length === 0
+      ? `Add items worth ₹${threshold}+ for FREE Delivery (₹${feeAmt} delivery charge below ₹${threshold}).`
       : remaining === 0
         ? "Yay! Your order qualifies for FREE Home Delivery (above ₹150)!"
-        : `Add ₹${remaining} more to unlock FREE Home Delivery (orders above ₹${threshold}).`;
+        : `₹${feeAmt} delivery charge added. Add ₹${remaining} more for FREE Delivery!`;
 
     els.inlineDeliveryText.textContent = deliveryMsg;
     els.drawerDeliveryText.textContent = deliveryMsg;
@@ -736,10 +769,10 @@
       const showBar = totalCount > 0;
       els.mobileStickyBar.classList.toggle("is-visible", showBar);
       els.mobileStickyBar.setAttribute("aria-hidden", String(!showBar));
-      els.mobileBarSummary.textContent = `${totalCount} ${totalCount === 1 ? "item" : "items"} • ₹${subtotal}`;
-      els.mobileBarDelivery.textContent = subtotal >= threshold
+      els.mobileBarSummary.textContent = `${totalCount} ${totalCount === 1 ? "item" : "items"} • ₹${total}${mrpSuffix}`;
+      els.mobileBarDelivery.textContent = remaining === 0
         ? "FREE Home Delivery unlocked!"
-        : `Add ₹${remaining} more for Free Delivery`;
+        : `Includes ₹${feeAmt} delivery (Add ₹${remaining} for FREE)`;
     }
   }
 
@@ -775,15 +808,18 @@
       });
     }
     if (cfg.freeDeliveryThreshold !== undefined) {
+      const feeAmt = Number(cfg.deliveryFee ?? 20);
       document.querySelectorAll('[data-brand-field="freeDeliveryBanner"]').forEach((el) => {
-        el.textContent = `Free Home Delivery on Orders Above ₹${cfg.freeDeliveryThreshold}`;
+        el.textContent = `Free Home Delivery Above ₹${cfg.freeDeliveryThreshold} (₹${feeAmt} Delivery Charge Below ₹${cfg.freeDeliveryThreshold})`;
       });
     }
     if (Array.isArray(cfg.phones)) {
       cfg.phones.forEach((p, idx) => {
         document.querySelectorAll(`[data-brand-phone="${idx}"]`).forEach((a) => {
-          a.href = `tel:${p.raw}`;
-          a.textContent = `Phone: ${p.display}`;
+          a.href = `https://wa.me/${p.whatsapp}`;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = `WhatsApp: ${p.display}`;
         });
       });
     }
@@ -892,18 +928,21 @@
     }
   }
 
-  function buildWhatsAppOrderUrl(orderRecord) {
+  function buildWhatsAppOrderText(orderRecord) {
     const brandName = CONFIG.brandName || "Desi & Delicious";
     const lines = (orderRecord.items || []).map(
-      (it) => `- ${it.name}${it.size ? ` (${it.size})` : ""} x ${it.qty} = ₹${it.lineTotal}`
+      (it) => `- ${it.name}${it.size ? ` (${it.size})` : ""} x ${it.qty} = ${it.mrpBased ? "MRP" : `₹${it.lineTotal}`}`
     );
+    const deliveryCharge = Number(orderRecord.deliveryCharge ?? (orderRecord.freeDelivery ? 0 : 20));
+    const totalPayable = Number(orderRecord.total ?? (Number(orderRecord.subtotal || 0) + deliveryCharge));
+    const hasMrp = (orderRecord.items || []).some((it) => it.mrpBased);
     const deliveryNote = orderRecord.freeDelivery
-      ? `Qualifies for FREE delivery (orders ₹${CONFIG.freeDeliveryThreshold}+)`
-      : `Standard delivery applies (Free above ₹${CONFIG.freeDeliveryThreshold})`;
+      ? `Delivery Charge: FREE (Orders ₹${CONFIG.freeDeliveryThreshold}+)`
+      : `Delivery Charge: ₹${deliveryCharge} (Applies below ₹${CONFIG.freeDeliveryThreshold})`;
 
     const timeLabel = orderRecord.createdAtDisplay || new Date(orderRecord.createdAt || Date.now()).toLocaleString("en-IN");
-    const msg =
-      `Hello ${brandName}!\n` +
+    return (
+      `*${brandName} — WhatsApp Order Confirmation*\n` +
       `Order ID: #${orderRecord.orderId}\n` +
       `Date & Time: ${timeLabel}\n` +
       `Customer Name: ${orderRecord.customerName}\n` +
@@ -911,30 +950,59 @@
       (orderRecord.deliveryAddress ? `\nAddress: ${orderRecord.deliveryAddress}` : "") +
       (orderRecord.notes ? `\nNotes: ${orderRecord.notes}` : "") +
       `\n\nOrder Items:\n${lines.join("\n")}` +
-      `\n\nTotal: ₹${orderRecord.subtotal}\n${deliveryNote}\n\nPlease confirm my order!`;
-
-    const waPhone = CONFIG.phones?.[0]?.whatsapp || "919779873685";
-    return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+      `\n\nItems Subtotal: ₹${orderRecord.subtotal}${hasMrp ? " (+ MRP items)" : ""}\n` +
+      `${deliveryNote}\n` +
+      `*Total Payable: ₹${totalPayable}${hasMrp ? " + MRP" : ""}*\n\n` +
+      `Please confirm my order!`
+    );
   }
 
-  function renderReceiptCards(orderRecord, waUrl) {
-    const itemsSummary = orderRecord.items
-      .map((it) => `${escapeHtml(it.name)}${it.size ? ` (${escapeHtml(it.size)})` : ""} × ${it.qty} = ₹${it.lineTotal}`)
+  function buildWhatsAppOrderUrl(orderRecord) {
+    const waPhone = CONFIG.phones?.[0]?.whatsapp || "919779873685";
+    return `https://wa.me/${waPhone}?text=${encodeURIComponent(buildWhatsAppOrderText(orderRecord))}`;
+  }
+
+  let latestWaConfirmationText = "";
+
+  function setWaConfirmModal(isOpen) {
+    if (!els.waConfirmModal) return;
+    els.waConfirmModal.classList.toggle("is-open", isOpen);
+    els.waConfirmModal.setAttribute("aria-hidden", String(!isOpen));
+  }
+
+  function buildOrderConfirmationSummaryHtml(orderRecord) {
+    const itemsSummary = (orderRecord.items || [])
+      .map((it) => `${escapeHtml(it.name)}${it.size ? ` (${escapeHtml(it.size)})` : ""} &times; ${it.qty} = ${it.mrpBased ? "MRP" : `₹${it.lineTotal}`}`)
       .join("<br />");
     const whenText = orderRecord.createdAtDisplay || new Date(orderRecord.createdAt || Date.now()).toLocaleString("en-IN");
+    const deliveryCharge = Number(orderRecord.deliveryCharge ?? (orderRecord.freeDelivery ? 0 : 20));
+    const totalPayable = Number(orderRecord.total ?? (Number(orderRecord.subtotal || 0) + deliveryCharge));
+    const hasMrp = (orderRecord.items || []).some((it) => it.mrpBased);
 
-    const html = `
-      <strong>Order Confirmed: #${escapeHtml(orderRecord.orderId)}</strong><br />
+    return `
+      <strong>Order ID: #${escapeHtml(orderRecord.orderId)}</strong><br />
       <span style="font-size:0.78rem; color: var(--text-muted);">${escapeHtml(whenText)}</span><br />
       <span>Name: <strong>${escapeHtml(orderRecord.customerName)}</strong> &bull; Phone: <strong>${escapeHtml(orderRecord.customerPhone)}</strong></span><br />
       ${orderRecord.deliveryAddress ? `<span>Address: ${escapeHtml(orderRecord.deliveryAddress)}</span><br />` : ""}
-      <div style="margin: 0.45rem 0; padding: 0.45rem 0; border-top: 1px dashed rgba(6,26,43,0.2); border-bottom: 1px dashed rgba(6,26,43,0.2);">
+      <div style="margin: 0.5rem 0; padding: 0.45rem 0; border-top: 1px dashed rgba(6,26,43,0.2); border-bottom: 1px dashed rgba(6,26,43,0.2);">
         ${itemsSummary}
       </div>
-      <div><strong>Total: ₹${orderRecord.subtotal}</strong> &bull; ${orderRecord.freeDelivery ? "FREE Delivery" : `Free Delivery above ₹${CONFIG.freeDeliveryThreshold}`}</div>
+      <div style="font-size:0.84rem; color: var(--text-muted);">
+        Subtotal: ₹${orderRecord.subtotal}${hasMrp ? " + MRP" : ""} &bull; Delivery: <strong>${deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge}`}</strong>
+      </div>
+      <div style="font-size:0.96rem; margin-top:0.2rem;">
+        <strong>Total Payable: ₹${totalPayable}${hasMrp ? " + MRP" : ""}</strong>
+      </div>
+    `;
+  }
+
+  function renderReceiptCards(orderRecord, waUrl) {
+    const summaryHtml = buildOrderConfirmationSummaryHtml(orderRecord);
+    const html = `
+      ${summaryHtml}
       <div style="margin-top: 0.55rem;">
         <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width:100%; padding: 0.5rem 0.9rem; font-size: 0.8rem;">
-          Open WhatsApp (Order #${escapeHtml(orderRecord.orderId)})
+          Send WhatsApp Confirmation (#${escapeHtml(orderRecord.orderId)})
         </a>
       </div>
     `;
@@ -947,8 +1015,19 @@
     });
   }
 
+  function openWhatsAppConfirmationModal(orderRecord, waUrl, waText) {
+    latestWaConfirmationText = waText || "";
+    if (!els.waConfirmModal || !els.waConfirmBody) return;
+    els.waConfirmBody.innerHTML = buildOrderConfirmationSummaryHtml(orderRecord);
+    if (els.waConfirmLaunchBtn) {
+      els.waConfirmLaunchBtn.href = waUrl;
+      els.waConfirmLaunchBtn.textContent = `Send Order #${orderRecord.orderId} on WhatsApp`;
+    }
+    setWaConfirmModal(true);
+  }
+
   async function processBasketOrder({ fromDrawer = false, redirectToWhatsApp = false } = {}) {
-    const { entries } = getCartEntries();
+    const { entries, subtotal, deliveryCharge, total, freeDelivery } = getCartEntries();
     if (entries.length === 0) {
       if (fromDrawer || redirectToWhatsApp) {
         showToast("Add at least one dish to your basket first!");
@@ -1016,7 +1095,6 @@
     try {
       let orderRecord;
       if (window.location.protocol === "file:") {
-        const subtotal = entries.reduce((sum, en) => sum + en.lineTotal, 0);
         const now = new Date();
         orderRecord = {
           orderId: `DD-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -1024,9 +1102,11 @@
           customerPhone,
           deliveryAddress,
           notes,
-          items: entries.map((en) => ({ name: en.item.name, size: en.size, qty: en.qty, lineTotal: en.lineTotal })),
+          items: entries.map((en) => ({ name: en.item.name, size: en.size, qty: en.qty, lineTotal: en.lineTotal, mrpBased: en.mrpBased })),
           subtotal,
-          freeDelivery: subtotal >= CONFIG.freeDeliveryThreshold,
+          deliveryCharge,
+          total,
+          freeDelivery,
           createdAt: now.toISOString(),
           createdAtDisplay: now.toLocaleString("en-IN")
         };
@@ -1040,22 +1120,21 @@
         if (!res.ok) throw new Error(orderRecord.error || "Unable to save order.");
       }
 
-      const waUrl = buildWhatsAppOrderUrl(orderRecord);
+      const waText = buildWhatsAppOrderText(orderRecord);
+      const waUrl = `https://wa.me/${CONFIG.phones?.[0]?.whatsapp || "919779873685"}?text=${encodeURIComponent(waText)}`;
       renderReceiptCards(orderRecord, waUrl);
-      showToast(`Order #${orderRecord.orderId} saved!`);
+      openWhatsAppConfirmationModal(orderRecord, waUrl, waText);
+      showToast(`Order #${orderRecord.orderId} confirmed!`);
 
       if (redirectToWhatsApp) {
-        const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
-        if (!popup) {
-          window.location.href = waUrl;
-        }
+        window.open(waUrl, "_blank", "noopener,noreferrer");
       }
     } catch (err) {
       showToast(err.message || "Could not place order. Please try again.");
     } finally {
       actionBtns.forEach((b) => { b.disabled = false; });
       if (els.drawerWhatsappCheckout) els.drawerWhatsappCheckout.textContent = "Confirm & Order via WhatsApp";
-      if (els.inlineWhatsappCheckout) els.inlineWhatsappCheckout.textContent = "Save Order & Send on WhatsApp";
+      if (els.inlineWhatsappCheckout) els.inlineWhatsappCheckout.textContent = "Confirm Order & Send on WhatsApp";
       if (els.submitBackendOrderBtn) els.submitBackendOrderBtn.textContent = "Confirm Order & Get Order ID";
     }
   }
@@ -1090,13 +1169,13 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not send inquiry.");
 
-      els.inquiryStatus.textContent = `Message saved (${data.inquiryId})! For urgent requests, call 97798-73685.`;
+      els.inquiryStatus.textContent = `Message saved (${data.inquiryId})! For quick updates, reach us on WhatsApp (97798-73685).`;
       els.inquiryStatus.style.color = "#15803D";
       els.inquiryStatus.hidden = false;
       els.inquiryForm.reset();
     } catch (err) {
       els.inquiryStatus.textContent = window.location.protocol === "file:"
-        ? "Please run start-server.bat or call 97798-73685 directly."
+        ? "Please run start-server.bat or message us on WhatsApp (97798-73685)."
         : (err.message || "Unable to send inquiry.");
       els.inquiryStatus.style.color = "#B91C1C";
       els.inquiryStatus.hidden = false;
@@ -1482,8 +1561,29 @@
       if (e.target === els.lightbox) closeLightbox();
     });
 
+    if (els.waConfirmCloseBtn) {
+      els.waConfirmCloseBtn.addEventListener("click", () => setWaConfirmModal(false));
+    }
+    if (els.waConfirmModal) {
+      els.waConfirmModal.addEventListener("click", (e) => {
+        if (e.target === els.waConfirmModal) setWaConfirmModal(false);
+      });
+    }
+    if (els.waConfirmCopyBtn) {
+      els.waConfirmCopyBtn.addEventListener("click", async () => {
+        if (!latestWaConfirmationText) return;
+        try {
+          await navigator.clipboard.writeText(latestWaConfirmationText);
+          showToast("Order details copied!");
+        } catch {
+          showToast("Order details ready — tap Send on WhatsApp.");
+        }
+      });
+    }
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (els.waConfirmModal?.classList.contains("is-open")) setWaConfirmModal(false);
         if (els.lightbox.classList.contains("is-open")) closeLightbox();
         if (els.cartDrawer.classList.contains("is-open")) setCartDrawer(false);
         if (els.mobileDrawer.classList.contains("is-open")) setMobileDrawer(false);

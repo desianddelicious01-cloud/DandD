@@ -196,11 +196,11 @@
                   ${o.cancelReason ? `<div style="font-size:0.72rem;color:var(--danger);">Reason: ${esc(o.cancelReason)}</div>` : ""}
                 </td>
                 <td style="font-size:0.78rem;">
-                  ${(o.items || []).map((i) => `${esc(i.name)}${i.size ? ` (${esc(i.size)})` : ""} &times; ${i.qty} (₹${esc(i.lineTotal)})`).join("<br />")}
+                  ${(o.items || []).map((i) => `${esc(i.name)}${i.size ? ` (${esc(i.size)})` : ""} &times; ${i.qty} (${i.mrpBased ? "MRP" : `₹${esc(i.lineTotal)}`})`).join("<br />")}
                 </td>
                 <td>
-                  <strong>₹${esc(o.subtotal)}</strong>
-                  <div style="font-size:0.72rem;color:${o.freeDelivery ? "var(--veg-green)" : "var(--text-muted)"};">${o.freeDelivery ? "Free Delivery" : "Standard"}</div>
+                  <strong>₹${esc(o.total ?? o.subtotal)}</strong>
+                  <div style="font-size:0.72rem;color:${o.freeDelivery ? "var(--veg-green)" : "var(--gold-deep)"};">${o.freeDelivery ? "Free Delivery" : `+ ₹${esc(o.deliveryCharge ?? 20)} Delivery`}</div>
                 </td>
                 <td>
                   <div style="display:flex; flex-direction:column; gap:0.45rem; min-width:190px;">
