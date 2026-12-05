@@ -88,6 +88,10 @@
           <span class="theme-toggle-label">Dark</span>
         </button>
 
+        <button type="button" class="profile-trigger" id="profileTriggerBtn" aria-label="Delivery details and recent orders" title="Profile & Recent Orders">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
+
         <button type="button" class="cart-trigger" id="navCartBtn" aria-label="Open your order cart">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
           <span class="cart-badge" id="navCartCount">0</span>
@@ -138,7 +142,53 @@
 
   <main>
     <!-- =========================================================
-         1. HERO SECTION
+         TOP APP SEARCH BAR + POPULAR SEARCH CHIPS
+         ========================================================= -->
+    <section class="app-search-bar-section" id="searchSection" aria-label="Search Dishes">
+      <div class="container">
+        <div class="app-top-strip">
+          <button type="button" class="outlet-chip" id="outletSelectorBtn" aria-label="Select delivery location or outlet">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="outlet-chip-text">
+              <strong id="outletChipTitle">Law Gate, LPU</strong>
+              <small id="outletChipSub">Free ₹150+ &bull; 10 AM–11 PM</small>
+            </span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div class="app-search-shell">
+            <div class="app-search-input-wrap">
+            <svg class="app-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <label for="heroSearchInput" class="sr-only">Search dosa, paneer, thali, biryani</label>
+            <input
+              type="search"
+              id="heroSearchInput"
+              class="app-search-input"
+              placeholder='Search "Masala Dosa", "Special Thali", "Paneer", "Tea"...'
+              autocomplete="off"
+            />
+            <button type="button" id="heroSearchClear" class="app-search-clear" aria-label="Clear food search" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+          <div class="quick-search-dropdown" id="quickSearchDropdown" hidden aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="popular-search-chips" aria-label="Popular Searches">
+          <span class="popular-chips-label">Popular:</span>
+          <button type="button" class="pop-search-chip" data-quick-search="Masala Dosa">Masala Dosa</button>
+          <button type="button" class="pop-search-chip" data-quick-search="Special Thali">Special Thali</button>
+          <button type="button" class="pop-search-chip" data-quick-search="Butter Paneer">Butter Paneer</button>
+          <button type="button" class="pop-search-chip" data-quick-search="Biryani">Veg Biryani</button>
+          <button type="button" class="pop-search-chip" data-quick-search="Tea">Tea ₹25</button>
+          <button type="button" class="pop-search-chip" data-quick-search="Rajma Rice Bowl">Rajma Bowl</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         1. PROMOTIONAL BANNER & HERO SECTION
          ========================================================= -->
     <section class="hero" id="home">
       <div class="hero-bg-ring hero-bg-ring--1" aria-hidden="true"></div>
@@ -233,6 +283,37 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         FOOD CATEGORIES (HORIZONTAL CIRCULAR / ROUNDED STRIP)
+         ========================================================= -->
+    <section class="category-strip-section" id="categoryStripSection" aria-label="Food Categories">
+      <div class="container">
+        <div class="category-strip-header">
+          <h2 class="category-strip-title">Browse by Category</h2>
+          <a href="#menu" class="category-strip-seeall">See All Menu &rarr;</a>
+        </div>
+        <div class="category-strip-scroll" id="categoryStripGrid" role="tablist" aria-label="Menu Category Shortcuts"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CUSTOMER FAVOURITES (BESTSELLERS 2-COLUMN MOBILE GRID)
+         ========================================================= -->
+    <section class="section section--gold-tint" id="specials">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Highly Ordered Near Law Gate</span>
+          <h2 class="section-title">&#128293; Customer Favourites</h2>
+          <div class="gold-rule"></div>
+          <p class="section-subtitle">
+            Tap any dish photo for full details or tap <strong>+ Add</strong> to build your basket in seconds.
+          </p>
+        </div>
+
+        <div class="menu-grid favourites-grid" id="specialsGrid"></div>
       </div>
     </section>
 
@@ -424,33 +505,22 @@
 
         <div class="menu-grid" id="menuGrid" aria-live="polite"></div>
 
+        <div class="menu-skeleton-grid" id="menuSkeleton" hidden aria-hidden="true">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+
         <div class="menu-empty" id="menuEmpty" hidden>
           <p style="font-family: var(--font-heading); font-size: 1.3rem; color: var(--navy); margin: 0 0 0.5rem;">
             No dishes matched your search
           </p>
           <p style="color: var(--text-muted); margin: 0 0 1.25rem;">
-            Try searching for "Dosa", "Paneer", "Thali", "Maggi", or "Burger".
+            Try searching for "Dosa", "Paneer", "Thali", "Biryani", or "Tea".
           </p>
           <button type="button" class="btn btn-gold" id="resetMenuBtn">Show Full Menu</button>
         </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         5. OUR SPECIAL DISHES
-         ========================================================= -->
-    <section class="section section--gold-tint" id="specials">
-      <div class="container">
-        <div class="section-header reveal">
-          <span class="eyebrow">Signature Menu Picks</span>
-          <h2 class="section-title">Highly Ordered Veg Dishes in Phagwara.</h2>
-          <div class="gold-rule"></div>
-          <p class="section-subtitle">
-            Six distinctive pure vegetarian favourites from our kitchen near Law Gate, LPU — from Special Veg Thali and Crisp Paneer Dosa to creamy Butter Paneer Masala.
-          </p>
-        </div>
-
-        <div class="specials-grid" id="specialsGrid"></div>
       </div>
     </section>
 
@@ -921,6 +991,11 @@
 
       <div class="footer-bottom">
         <span>&copy; 2026 <span data-brand-field="brandName">Desi &amp; Delicious</span> &bull; Established 2024.</span>
+        <div class="footer-legal-links">
+          <button type="button" class="footer-legal-btn" data-legal="terms">Terms &amp; Conditions</button>
+          <span aria-hidden="true">&bull;</span>
+          <button type="button" class="footer-legal-btn" data-legal="privacy">Privacy Policy</button>
+        </div>
         <span data-brand-field="freeDeliveryBanner">Free Home Delivery Above ₹150 (₹20 Delivery Charge Below ₹150)</span>
       </div>
     </div>
@@ -1051,11 +1126,135 @@
   <div class="mobile-sticky-bar" id="mobileStickyBar" aria-hidden="true">
     <div style="display: flex; flex-direction: column; line-height: 1.15;">
       <strong style="font-size: 0.86rem; color: var(--gold-main);" id="mobileBarSummary">0 items • ₹0</strong>
-      <span style="font-size: 0.7rem; color: rgba(255,255,255,0.8);" id="mobileBarDelivery">Free delivery above ₹150</span>
+      <span style="font-size: 0.7rem; color: rgba(255,255,255,0.85);" id="mobileBarDelivery">Free delivery above ₹150</span>
     </div>
     <button type="button" class="btn btn-gold" id="mobileBarBtn" style="padding: 0.48rem 1rem; font-size: 0.8rem;">
-      View Order
+      View Cart &rarr;
     </button>
+  </div>
+
+  <!-- Fixed App Bottom Navigation Bar (Mobile) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Quick Navigation">
+    <a href="#home" class="bnav-item is-active" data-bnav="home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="#categoryStripSection" class="bnav-item" data-bnav="categories">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>
+      <span>Categories</span>
+    </a>
+    <button type="button" class="bnav-item" id="bnavSearchBtn" data-bnav="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Search</span>
+    </button>
+    <button type="button" class="bnav-item" id="bnavOrdersBtn" data-bnav="orders">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+      <span>Orders</span>
+    </button>
+    <button type="button" class="bnav-item" id="bnavCartBtn" data-bnav="cart">
+      <span class="bnav-cart-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+        <span class="bnav-cart-badge" id="bottomNavCartBadge">0</span>
+      </span>
+      <span>Cart</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       PRODUCT DETAIL BOTTOM SHEET / MODAL
+       ========================================================= -->
+  <div class="dd-sheet-backdrop" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle" aria-hidden="true">
+    <div class="dd-sheet-dialog product-sheet-dialog">
+      <button type="button" class="dd-sheet-close" id="productModalClose" aria-label="Close dish details">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="product-sheet-media" id="productModalMedia"></div>
+      <div class="product-sheet-body">
+        <div class="product-sheet-badges">
+          <span class="pure-veg-pill" style="padding: 0.25rem 0.65rem; font-size: 0.7rem;">
+            <span class="veg-symbol" aria-hidden="true"></span>
+            100% Pure Veg
+          </span>
+          <span class="product-sheet-cat" id="productModalCat">Category</span>
+        </div>
+        <h2 class="product-sheet-title" id="productModalTitle">Dish Name</h2>
+        <p class="product-sheet-desc" id="productModalDesc"></p>
+        <div class="product-sheet-sizes" id="productModalSizes" hidden></div>
+        <div class="product-sheet-footer">
+          <div class="qty-stepper product-sheet-stepper">
+            <button type="button" class="qty-btn" id="productModalQtyMinus" aria-label="Decrease quantity">-</button>
+            <span class="qty-val" id="productModalQtyVal">1</span>
+            <button type="button" class="qty-btn" id="productModalQtyPlus" aria-label="Increase quantity">+</button>
+          </div>
+          <button type="button" class="btn btn-gold product-sheet-add-btn" id="productModalAddBtn">
+            Add to Cart &bull; ₹0
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DELIVERY DETAILS, OUTLET & RECENT ORDERS SHEET
+       ========================================================= -->
+  <div class="dd-sheet-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle" aria-hidden="true">
+    <div class="dd-sheet-dialog account-sheet-dialog">
+      <div class="account-sheet-head">
+        <div>
+          <span class="eyebrow" style="margin-bottom: 0.25rem;">Desi &amp; Delicious App</span>
+          <h2 id="accountModalTitle" style="font-family: var(--font-heading); font-size: 1.3rem; margin: 0; color: var(--navy);">Delivery Details &amp; Orders</h2>
+        </div>
+        <button type="button" class="hamburger-btn" id="accountModalClose" aria-label="Close delivery & orders panel">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="account-sheet-body">
+        <div class="account-block">
+          <h3>Service Location / Outlet</h3>
+          <div class="outlet-options">
+            <button type="button" class="outlet-option-btn is-active" data-outlet-mode="delivery">
+              <strong>Hostel / PG Delivery</strong>
+              <span>Law Gate, LPU &bull; Free above ₹150</span>
+            </button>
+            <button type="button" class="outlet-option-btn" data-outlet-mode="dinein">
+              <strong>Restaurant Dine-In / Takeaway</strong>
+              <span>Near Golden Gym, Law Gate</span>
+            </button>
+          </div>
+        </div>
+
+        <form class="account-block dd-form" id="accountProfileForm" style="margin-top:0; padding-top:0; border-top:none;" novalidate>
+          <h3>Saved Customer Details</h3>
+          <input type="text" id="accName" class="dd-input" placeholder="Your Full Name *" required aria-label="Saved Name" />
+          <input type="tel" id="accPhone" class="dd-input" placeholder="10-Digit Mobile Number *" required aria-label="Saved Phone Number" />
+          <input type="text" id="accAddress" class="dd-input" placeholder="Hostel / Room / Delivery Address (Law Gate, LPU)" aria-label="Saved Delivery Address" />
+          <button type="submit" class="btn btn-gold" style="width:100%;">Save Details for Faster Checkout</button>
+        </form>
+
+        <div class="account-block">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+            <h3>Your Recent Orders</h3>
+            <span style="font-size:0.74rem; color:var(--text-muted);">Saved on this device</span>
+          </div>
+          <div id="recentOrdersList" class="recent-orders-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TERMS & PRIVACY INFO MODAL
+       ========================================================= -->
+  <div class="dd-sheet-backdrop" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle" aria-hidden="true">
+    <div class="dd-sheet-dialog legal-sheet-dialog">
+      <div class="account-sheet-head">
+        <h2 id="legalModalTitle" style="font-family: var(--font-heading); font-size: 1.25rem; margin: 0; color: var(--navy);">Information</h2>
+        <button type="button" class="hamburger-btn" id="legalModalClose" aria-label="Close legal details">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="account-sheet-body" id="legalModalBody"></div>
+    </div>
   </div>
 
   <div class="toast" id="toastNotification" role="status" aria-live="polite"></div>

@@ -15,6 +15,8 @@
   const CUSTOMER_STORAGE_KEY = "dd_customer_v1";
   const UI_MODE_KEY = "dd_ui_mode";
   const REVIEWS_KEY = "dd_reviews_v1";
+  const RECENT_ORDERS_KEY = "dd_recent_orders_v1";
+  const OUTLET_MODE_KEY = "dd_outlet_mode_v1";
 
   const THEME_VAR_MAP = {
     bgPrimary: "--bg-primary",
@@ -161,7 +163,43 @@
     revDish: document.getElementById("revDish"),
     revComment: document.getElementById("revComment"),
     submitReviewBtn: document.getElementById("submitReviewBtn"),
-    reviewStatusMsg: document.getElementById("reviewStatusMsg")
+    reviewStatusMsg: document.getElementById("reviewStatusMsg"),
+    heroSearchInput: document.getElementById("heroSearchInput"),
+    heroSearchClear: document.getElementById("heroSearchClear"),
+    quickSearchDropdown: document.getElementById("quickSearchDropdown"),
+    categoryStripGrid: document.getElementById("categoryStripGrid"),
+    outletSelectorBtn: document.getElementById("outletSelectorBtn"),
+    outletChipTitle: document.getElementById("outletChipTitle"),
+    outletChipSub: document.getElementById("outletChipSub"),
+    profileTriggerBtn: document.getElementById("profileTriggerBtn"),
+    bottomNavCartBadge: document.getElementById("bottomNavCartBadge"),
+    bnavSearchBtn: document.getElementById("bnavSearchBtn"),
+    bnavOrdersBtn: document.getElementById("bnavOrdersBtn"),
+    bnavCartBtn: document.getElementById("bnavCartBtn"),
+    mobileBottomNav: document.getElementById("mobileBottomNav"),
+    menuSkeleton: document.getElementById("menuSkeleton"),
+    productModal: document.getElementById("productModal"),
+    productModalClose: document.getElementById("productModalClose"),
+    productModalMedia: document.getElementById("productModalMedia"),
+    productModalCat: document.getElementById("productModalCat"),
+    productModalTitle: document.getElementById("productModalTitle"),
+    productModalDesc: document.getElementById("productModalDesc"),
+    productModalSizes: document.getElementById("productModalSizes"),
+    productModalQtyMinus: document.getElementById("productModalQtyMinus"),
+    productModalQtyPlus: document.getElementById("productModalQtyPlus"),
+    productModalQtyVal: document.getElementById("productModalQtyVal"),
+    productModalAddBtn: document.getElementById("productModalAddBtn"),
+    accountModal: document.getElementById("accountModal"),
+    accountModalClose: document.getElementById("accountModalClose"),
+    accountProfileForm: document.getElementById("accountProfileForm"),
+    accName: document.getElementById("accName"),
+    accPhone: document.getElementById("accPhone"),
+    accAddress: document.getElementById("accAddress"),
+    recentOrdersList: document.getElementById("recentOrdersList"),
+    legalModal: document.getElementById("legalModal"),
+    legalModalTitle: document.getElementById("legalModalTitle"),
+    legalModalBody: document.getElementById("legalModalBody"),
+    legalModalClose: document.getElementById("legalModalClose")
   };
 
   function loadCart() {
@@ -432,44 +470,74 @@
     });
   }
 
+  function renderCategoryStrip() {
+    if (!els.categoryStripGrid) return;
+    const allBubble = {
+      id: "all",
+      name: "All Items",
+      image: HERO_SLIDES[0]?.src || "assets/images/hero-feast.jpg"
+    };
+    const list = [allBubble, ...CATEGORIES];
+    els.categoryStripGrid.innerHTML = list.map((cat) => {
+      const active = state.activeCategory === cat.id;
+      return `
+        <button type="button" class="cat-bubble-btn ${active ? "is-active" : ""}" role="tab" aria-selected="${active}" data-strip-cat="${escapeHtml(cat.id)}">
+          <span class="cat-bubble-img-wrap">
+            <img src="${escapeHtml(cat.image || "assets/images/hero-feast.jpg")}" alt="${escapeHtml(cat.name)}" loading="lazy" />
+          </span>
+          <span class="cat-bubble-label">${escapeHtml(cat.name)}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  function buildDishCardMarkup(item) {
+    const cat = CATEGORY_MAP.get(item.categoryId);
+    const hasSizes = Boolean(item.sizes && Object.keys(item.sizes).length > 0);
+    const selectedSize = getSelectedSize(item);
+
+    const sizePickerHtml = hasSizes
+      ? `
+        <div class="pizza-size-picker" role="group" aria-label="Select portion for ${escapeHtml(item.name)}">
+          ${Object.entries(item.sizes).map(([sizeKey, sizePrice]) => `
+            <button type="button" class="size-option-btn ${selectedSize === sizeKey ? "is-selected" : ""}" data-pizza-id="${escapeHtml(item.id)}" data-size="${escapeHtml(sizeKey)}">
+              <span>${escapeHtml(formatSizeLabel(sizeKey))}</span>
+              <span>₹${sizePrice}</span>
+            </button>
+          `).join("")}
+        </div>
+      `
+      : "";
+
+    return `
+      <article class="menu-card ${hasSizes ? "menu-card--pizza" : ""}" data-card-id="${escapeHtml(item.id)}">
+        <div class="menu-card-media menu-card-open" data-open-product="${escapeHtml(item.id)}">
+          ${renderMediaHTML(item, item.name)}
+          <span class="menu-card-cat-tag">${escapeHtml(item.popular ? "★ Popular" : (cat ? cat.name : ""))}</span>
+          <span class="menu-card-veg-badge" title="100% Pure Vegetarian">
+            <span class="veg-symbol" aria-hidden="true"></span>
+          </span>
+        </div>
+
+        <div class="menu-card-body">
+          <div class="menu-card-title-row">
+            <h4 class="menu-card-title menu-card-open" data-open-product="${escapeHtml(item.id)}">${escapeHtml(item.name)}</h4>
+          </div>
+          ${item.description ? `<p class="menu-card-desc">${escapeHtml(item.description)}</p>` : ""}
+          ${sizePickerHtml}
+          <div class="menu-card-footer">
+            ${buildMenuCardFooterHtml(item, selectedSize)}
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
   function renderSpecials() {
+    if (!els.specialsGrid) return;
     els.specialsGrid.innerHTML = SPECIAL_IDS.map((id) => {
       const item = ITEM_MAP.get(id);
-      if (!item) return "";
-      const cat = CATEGORY_MAP.get(item.categoryId);
-      const activeSize = getSelectedSize(item);
-      const priceText = item.sizes
-        ? formatAllSizesPrice(item.sizes)
-        : formatItemPriceDisplay(item, activeSize);
-
-      return `
-        <article class="special-card">
-          <div class="special-media">
-            ${renderMediaHTML(item, item.name)}
-            <span class="menu-card-veg-badge" title="100% Pure Vegetarian">
-              <span class="veg-symbol" aria-hidden="true"></span>
-            </span>
-          </div>
-          <div class="special-body">
-            <div class="special-top">
-              <span class="special-tag">${escapeHtml(cat ? cat.name : "")}</span>
-              <span class="menu-price-pill">${escapeHtml(priceText)}</span>
-            </div>
-            <h3 class="special-title">${escapeHtml(item.name)}</h3>
-            <p class="special-desc">
-              ${escapeHtml(item.description || (cat ? cat.shortDesc : "Freshly prepared pure vegetarian dish."))}
-            </p>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.65rem;">
-              <button type="button" class="btn btn-gold" style="padding: 0.55rem 1.1rem; font-size: 0.84rem; flex: 1;" data-quick-add="${escapeHtml(item.id)}">
-                + Add to Order${activeSize ? ` (${activeSize})` : ""}
-              </button>
-              <button type="button" class="btn btn-outline-navy" style="padding: 0.55rem 0.9rem; font-size: 0.8rem;" data-jump-cat="${escapeHtml(item.categoryId)}">
-                View Menu
-              </button>
-            </div>
-          </div>
-        </article>
-      `;
+      return item ? buildDishCardMarkup(item) : "";
     }).join("");
   }
 
@@ -564,19 +632,18 @@
   function updateCardInPlace(itemId) {
     const item = ITEM_MAP.get(itemId);
     if (!item) return;
-    const card = els.menuGrid.querySelector(`.menu-card[data-card-id="${itemId}"]`);
-    if (!card) return;
-
     const selectedSize = getSelectedSize(item);
-    if (item.sizes) {
-      card.querySelectorAll(".size-option-btn").forEach((btn) => {
-        btn.classList.toggle("is-selected", btn.getAttribute("data-size") === selectedSize);
-      });
-    }
-    const footer = card.querySelector(".menu-card-footer");
-    if (footer) {
-      footer.innerHTML = buildMenuCardFooterHtml(item, selectedSize);
-    }
+    document.querySelectorAll(`.menu-card[data-card-id="${itemId}"]`).forEach((card) => {
+      if (item.sizes) {
+        card.querySelectorAll(".size-option-btn").forEach((btn) => {
+          btn.classList.toggle("is-selected", btn.getAttribute("data-size") === selectedSize);
+        });
+      }
+      const footer = card.querySelector(".menu-card-footer");
+      if (footer) {
+        footer.innerHTML = buildMenuCardFooterHtml(item, selectedSize);
+      }
+    });
   }
 
   function renderMenuGrid() {
@@ -601,55 +668,18 @@
     els.menuEmpty.hidden = true;
     els.menuGrid.hidden = false;
     els.menuGrid.classList.toggle("menu-grid--dense", items.length > 6 && state.activeCategory !== "pizza");
-
-    els.menuGrid.innerHTML = items.map((item) => {
-      const cat = CATEGORY_MAP.get(item.categoryId);
-      const hasSizes = Boolean(item.sizes && Object.keys(item.sizes).length > 0);
-      const selectedSize = getSelectedSize(item);
-
-      const sizePickerHtml = hasSizes
-        ? `
-          <div class="pizza-size-picker" role="group" aria-label="Select portion for ${escapeHtml(item.name)}">
-            ${Object.entries(item.sizes).map(([sizeKey, sizePrice]) => `
-              <button type="button" class="size-option-btn ${selectedSize === sizeKey ? "is-selected" : ""}" data-pizza-id="${escapeHtml(item.id)}" data-size="${escapeHtml(sizeKey)}">
-                <span>${escapeHtml(formatSizeLabel(sizeKey))}</span>
-                <span>₹${sizePrice}</span>
-              </button>
-            `).join("")}
-          </div>
-        `
-        : "";
-
-      return `
-        <article class="menu-card ${hasSizes ? "menu-card--pizza" : ""}" data-card-id="${escapeHtml(item.id)}">
-          <div class="menu-card-media">
-            ${renderMediaHTML(item, item.name)}
-            <span class="menu-card-cat-tag">${escapeHtml(item.popular ? "★ Popular" : (cat ? cat.name : ""))}</span>
-            <span class="menu-card-veg-badge" title="100% Pure Vegetarian">
-              <span class="veg-symbol" aria-hidden="true"></span>
-            </span>
-          </div>
-
-          <div class="menu-card-body">
-            <div class="menu-card-title-row">
-              <h4 class="menu-card-title">${escapeHtml(item.name)}</h4>
-            </div>
-            ${item.description ? `<p class="menu-card-desc">${escapeHtml(item.description)}</p>` : ""}
-            ${sizePickerHtml}
-            <div class="menu-card-footer">
-              ${buildMenuCardFooterHtml(item, selectedSize)}
-            </div>
-          </div>
-        </article>
-      `;
-    }).join("");
+    els.menuGrid.innerHTML = items.map((item) => buildDishCardMarkup(item)).join("");
   }
 
-  function jumpToMenuCategory(catId) {
+  function jumpToMenuCategory(catId, { scroll = true } = {}) {
     state.activeCategory = catId || "all";
     state.searchQuery = "";
-    els.menuSearchInput.value = "";
-    els.menuSearchClear.hidden = true;
+    if (els.menuSearchInput) els.menuSearchInput.value = "";
+    if (els.menuSearchClear) els.menuSearchClear.hidden = true;
+    if (els.heroSearchInput) els.heroSearchInput.value = "";
+    if (els.heroSearchClear) els.heroSearchClear.hidden = true;
+    if (els.quickSearchDropdown) els.quickSearchDropdown.hidden = true;
+    renderCategoryStrip();
     renderMenuTabs();
     renderMenuGrid();
 
@@ -657,7 +687,9 @@
     if (activeTab) {
       activeTab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }
-    document.getElementById("menu").scrollIntoView({ behavior: "smooth" });
+    if (scroll) {
+      document.getElementById("menu").scrollIntoView({ behavior: "smooth" });
+    }
   }
 
   /* ========================================================================
@@ -703,6 +735,10 @@
     return { entries, subtotal, deliveryCharge, total, totalCount, hasMrpItems, freeDelivery: entries.length === 0 || subtotal >= threshold };
   }
 
+  function resolveCartItemImage(item) {
+    return item.image || CATEGORY_MAP.get(item.categoryId)?.image || "assets/images/hero-feast.jpg";
+  }
+
   function renderCartListHtml(entries) {
     if (entries.length === 0) {
       return `
@@ -715,16 +751,22 @@
 
     return entries.map(({ item, size, qty, unitPrice, lineTotal, mrpBased }) => `
       <div class="cart-row">
-        <div>
-          <div class="cart-row-name">
-            ${escapeHtml(item.name)}${size ? ` (${escapeHtml(formatSizeLabel(size))})` : ""}
+        <div class="cart-row-left">
+          <img src="${escapeHtml(resolveCartItemImage(item))}" alt="${escapeHtml(item.name)}" class="cart-row-thumb" loading="lazy" />
+          <div class="cart-row-info">
+            <div class="cart-row-name">
+              ${escapeHtml(item.name)}${size ? ` (${escapeHtml(formatSizeLabel(size))})` : ""}
+            </div>
+            <div class="cart-row-meta">${mrpBased ? `MRP &times; ${qty} = <strong>As per MRP</strong>` : `₹${unitPrice} &times; ${qty} = <strong>₹${lineTotal}</strong>`}</div>
           </div>
-          <div class="cart-row-meta">${mrpBased ? `MRP &times; ${qty} = <strong>As per MRP</strong>` : `₹${unitPrice} &times; ${qty} = <strong>₹${lineTotal}</strong>`}</div>
         </div>
-        <div class="qty-stepper">
-          <button type="button" class="qty-btn" data-qty-delta="-1" data-item-id="${escapeHtml(item.id)}" data-size="${size || ""}" aria-label="Remove one">-</button>
-          <span class="qty-val">${qty}</span>
-          <button type="button" class="qty-btn" data-qty-delta="1" data-item-id="${escapeHtml(item.id)}" data-size="${size || ""}" aria-label="Add one">+</button>
+        <div class="cart-row-right">
+          <div class="qty-stepper">
+            <button type="button" class="qty-btn" data-qty-delta="-1" data-item-id="${escapeHtml(item.id)}" data-size="${size || ""}" aria-label="Remove one">-</button>
+            <span class="qty-val">${qty}</span>
+            <button type="button" class="qty-btn" data-qty-delta="1" data-item-id="${escapeHtml(item.id)}" data-size="${size || ""}" aria-label="Add one">+</button>
+          </div>
+          <button type="button" class="cart-remove-btn" data-remove-cart-item="${escapeHtml(item.id)}" data-size="${size || ""}">Remove</button>
         </div>
       </div>
     `).join("");
@@ -734,6 +776,7 @@
     const { entries, subtotal, deliveryCharge, total, totalCount, hasMrpItems } = getCartEntries();
     const mrpSuffix = hasMrpItems ? " + MRP" : "";
     els.navCartCount.textContent = String(totalCount);
+    if (els.bottomNavCartBadge) els.bottomNavCartBadge.textContent = String(totalCount);
     if (els.inlineCartSubtotal) els.inlineCartSubtotal.textContent = `₹${subtotal}${mrpSuffix}`;
     if (els.inlineDeliveryFee) els.inlineDeliveryFee.textContent = entries.length === 0 ? "₹0" : (deliveryCharge === 0 ? "FREE (₹0)" : `₹${deliveryCharge}`);
     els.inlineCartTotal.textContent = `₹${total}${mrpSuffix}`;
@@ -1122,6 +1165,8 @@
 
       const waText = buildWhatsAppOrderText(orderRecord);
       const waUrl = `https://wa.me/${CONFIG.phones?.[0]?.whatsapp || "919779873685"}?text=${encodeURIComponent(waText)}`;
+      saveRecentOrder(orderRecord, waUrl);
+      renderRecentOrders();
       renderReceiptCards(orderRecord, waUrl);
       openWhatsAppConfirmationModal(orderRecord, waUrl, waText);
       showToast(`Order #${orderRecord.orderId} confirmed!`);
@@ -1331,6 +1376,257 @@
     document.body.style.overflow = "";
   }
 
+  /* ========================================================================
+     Product Detail Sheet, Search Autocomplete, Outlet & Recent Orders
+     ======================================================================== */
+  const productSheet = { itemId: null, size: null, qty: 1 };
+
+  function renderProductModalState() {
+    const item = ITEM_MAP.get(productSheet.itemId);
+    if (!item || !els.productModal) return;
+    const cat = CATEGORY_MAP.get(item.categoryId);
+    if (els.productModalMedia) els.productModalMedia.innerHTML = renderMediaHTML(item, item.name);
+    if (els.productModalCat) els.productModalCat.textContent = cat ? cat.name : "Pure Veg Dish";
+    if (els.productModalTitle) els.productModalTitle.textContent = item.name;
+    if (els.productModalDesc) {
+      els.productModalDesc.textContent = item.description || (cat ? cat.shortDesc : "Freshly cooked 100% pure vegetarian dish from Desi & Delicious.");
+    }
+
+    const hasSizes = Boolean(item.sizes && Object.keys(item.sizes).length > 0);
+    if (els.productModalSizes) {
+      if (hasSizes) {
+        els.productModalSizes.hidden = false;
+        els.productModalSizes.innerHTML = Object.entries(item.sizes).map(([k, price]) => `
+          <button type="button" class="size-option-btn ${productSheet.size === k ? "is-selected" : ""}" data-sheet-size="${escapeHtml(k)}">
+            <span>${escapeHtml(formatSizeLabel(k))}</span>
+            <span>₹${price}</span>
+          </button>
+        `).join("");
+      } else {
+        els.productModalSizes.hidden = true;
+        els.productModalSizes.innerHTML = "";
+      }
+    }
+
+    if (els.productModalQtyVal) els.productModalQtyVal.textContent = String(productSheet.qty);
+    if (els.productModalAddBtn) {
+      if (isMrpItem(item)) {
+        els.productModalAddBtn.textContent = `Add to Cart (${productSheet.qty} × MRP)`;
+      } else {
+        const unit = getItemPrice(item, productSheet.size);
+        els.productModalAddBtn.textContent = `Add to Cart • ₹${unit * productSheet.qty}`;
+      }
+    }
+  }
+
+  function openProductModal(itemId) {
+    const item = ITEM_MAP.get(itemId);
+    if (!item || !els.productModal) return;
+    productSheet.itemId = item.id;
+    productSheet.size = getSelectedSize(item);
+    productSheet.qty = 1;
+    renderProductModalState();
+    els.productModal.classList.add("is-open");
+    els.productModal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeProductModal() {
+    if (!els.productModal) return;
+    els.productModal.classList.remove("is-open");
+    els.productModal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  function loadRecentOrders() {
+    try {
+      const raw = localStorage.getItem(RECENT_ORDERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecentOrder(orderRecord, waUrl) {
+    try {
+      const list = loadRecentOrders().filter((o) => o.orderId !== orderRecord.orderId);
+      list.unshift({
+        orderId: orderRecord.orderId,
+        createdAtDisplay: orderRecord.createdAtDisplay,
+        customerName: orderRecord.customerName,
+        total: orderRecord.total ?? orderRecord.subtotal,
+        deliveryCharge: orderRecord.deliveryCharge ?? 0,
+        itemsCount: (orderRecord.items || []).reduce((s, i) => s + Number(i.qty || 0), 0),
+        summary: (orderRecord.items || []).map((i) => `${i.name}×${i.qty}`).join(", "),
+        waUrl
+      });
+      localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(list.slice(0, 12)));
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  function renderRecentOrders() {
+    if (!els.recentOrdersList) return;
+    const list = loadRecentOrders();
+    if (list.length === 0) {
+      els.recentOrdersList.innerHTML = `
+        <div class="recent-order-card">
+          <strong>No orders placed on this device yet</strong>
+          <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.78rem;">
+            Add dishes to your basket and confirm via WhatsApp — your Order ID receipts will appear right here for quick tracking.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    els.recentOrdersList.innerHTML = list.map((o) => `
+      <div class="recent-order-card">
+        <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-bottom:0.2rem;">
+          <strong>#${escapeHtml(o.orderId)}</strong>
+          <strong style="color:var(--gold-deep);">₹${escapeHtml(o.total)}</strong>
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.25rem;">${escapeHtml(o.createdAtDisplay || "")}</div>
+        <div style="font-size:0.78rem; color:var(--text-dark); margin-bottom:0.45rem;">${escapeHtml(o.summary || "")}</div>
+        ${o.waUrl ? `<a href="${escapeHtml(o.waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="padding:0.35rem 0.75rem; font-size:0.74rem;">Send / View on WhatsApp</a>` : ""}
+      </div>
+    `).join("");
+  }
+
+  function getOutletMode() {
+    try {
+      return localStorage.getItem(OUTLET_MODE_KEY) === "dinein" ? "dinein" : "delivery";
+    } catch {
+      return "delivery";
+    }
+  }
+
+  function applyOutletMode(mode) {
+    const clean = mode === "dinein" ? "dinein" : "delivery";
+    try {
+      localStorage.setItem(OUTLET_MODE_KEY, clean);
+    } catch {
+      // Ignore
+    }
+    document.querySelectorAll("[data-outlet-mode]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.getAttribute("data-outlet-mode") === clean);
+    });
+    if (els.outletChipTitle) {
+      els.outletChipTitle.textContent = clean === "dinein" ? "Dine-In • Law Gate" : "Law Gate, LPU";
+    }
+    if (els.outletChipSub) {
+      els.outletChipSub.textContent = clean === "dinein" ? "Near Golden Gym" : "Free ₹150+ • 10 AM–11 PM";
+    }
+  }
+
+  function openAccountModal() {
+    if (!els.accountModal) return;
+    const saved = getSyncedCustomerFields();
+    if (els.accName) els.accName.value = saved.name || "";
+    if (els.accPhone) els.accPhone.value = saved.phone || "";
+    if (els.accAddress) els.accAddress.value = saved.deliveryAddress || "";
+    renderRecentOrders();
+    els.accountModal.classList.add("is-open");
+    els.accountModal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeAccountModal() {
+    if (!els.accountModal) return;
+    els.accountModal.classList.remove("is-open");
+    els.accountModal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  function openLegalModal(kind) {
+    if (!els.legalModal || !els.legalModalTitle || !els.legalModalBody) return;
+    if (kind === "privacy") {
+      els.legalModalTitle.textContent = "Privacy Policy";
+      els.legalModalBody.innerHTML = `
+        <p style="margin:0;"><strong>Customer Information:</strong> Desi &amp; Delicious collects your name, 10-digit mobile number, and optional hostel/delivery address solely to prepare your pure vegetarian food order and generate your WhatsApp confirmation receipt.</p>
+        <p style="margin:0;"><strong>Browser Storage:</strong> Your basket, light/dark preference, saved delivery address, and recent Order IDs are stored locally on your device for faster ordering.</p>
+        <p style="margin:0;"><strong>Location &amp; Support:</strong> Near Golden Gym, Law Gate, LPU, Phagwara, Punjab (Open daily 10:00 AM – 11:00 PM).</p>
+      `;
+    } else {
+      els.legalModalTitle.textContent = "Terms & Conditions";
+      els.legalModalBody.innerHTML = `
+        <p style="margin:0;"><strong>100% Pure Vegetarian Kitchen:</strong> All dishes prepared at Desi &amp; Delicious (Established 2024) are strictly pure vegetarian.</p>
+        <p style="margin:0;"><strong>Pricing &amp; Delivery Charges:</strong> Menu prices are in INR. Orders above ₹150 qualify for free home delivery around Law Gate, LPU. Orders below ₹150 include a ₹20 delivery charge. Packaged cold drinks and water bottles are billed at MRP.</p>
+        <p style="margin:0;"><strong>WhatsApp Confirmation:</strong> Kitchen dispatch begins after your Order ID receipt is confirmed via WhatsApp.</p>
+      `;
+    }
+    els.legalModal.classList.add("is-open");
+    els.legalModal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeLegalModal() {
+    if (!els.legalModal) return;
+    els.legalModal.classList.remove("is-open");
+    els.legalModal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  function renderQuickSearchDropdown(queryText) {
+    if (!els.quickSearchDropdown) return;
+    const q = (queryText || "").trim().toLowerCase();
+    if (!q) {
+      els.quickSearchDropdown.hidden = true;
+      els.quickSearchDropdown.innerHTML = "";
+      return;
+    }
+
+    const matches = MENU_ITEMS.filter((item) => {
+      const catName = (CATEGORY_MAP.get(item.categoryId)?.name || "").toLowerCase();
+      return (
+        item.name.toLowerCase().includes(q) ||
+        catName.includes(q) ||
+        (item.description && item.description.toLowerCase().includes(q))
+      );
+    }).slice(0, 6);
+
+    if (matches.length === 0) {
+      els.quickSearchDropdown.innerHTML = `
+        <div style="padding:0.75rem; font-size:0.84rem; color:var(--text-muted); text-align:center;">
+          No dishes found for "${escapeHtml(queryText)}". Try "Dosa", "Paneer", "Thali", or "Tea".
+        </div>
+      `;
+      els.quickSearchDropdown.hidden = false;
+      return;
+    }
+
+    els.quickSearchDropdown.innerHTML = matches.map((item) => {
+      const size = getSelectedSize(item);
+      const priceStr = formatItemPriceDisplay(item, size);
+      return `
+        <div class="quick-search-row">
+          <div class="quick-search-row-info" data-open-product="${escapeHtml(item.id)}">
+            <img src="${escapeHtml(resolveCartItemImage(item))}" alt="${escapeHtml(item.name)}" />
+            <div class="quick-search-row-text">
+              <strong>${escapeHtml(item.name)}</strong>
+              <small>${escapeHtml(priceStr)}</small>
+            </div>
+          </div>
+          <button type="button" class="add-to-cart-btn" data-add-item="${escapeHtml(item.id)}" data-size="${size || ""}">+ Add</button>
+        </div>
+      `;
+    }).join("") + `
+      <button type="button" class="btn btn-outline-navy" id="dropdownSeeAllResults" style="width:100%; margin-top:0.35rem; padding:0.45rem; font-size:0.78rem;">
+        View all results in Menu &rarr;
+      </button>
+    `;
+    els.quickSearchDropdown.hidden = false;
+  }
+
+  function setBottomNavActive(tabKey) {
+    if (!els.mobileBottomNav) return;
+    els.mobileBottomNav.querySelectorAll(".bnav-item").forEach((el) => {
+      el.classList.toggle("is-active", el.getAttribute("data-bnav") === tabKey);
+    });
+  }
+
   function setupScrollBehaviors() {
     const revealEls = document.querySelectorAll(".reveal");
     if ("IntersectionObserver" in window) {
@@ -1372,6 +1668,8 @@
           els.navLinks.forEach((link) => {
             link.classList.toggle("is-active", link.getAttribute("href") === `#${activeId}`);
           });
+          if (activeId === "home") setBottomNavActive("home");
+          else if (activeId === "menu" || activeId === "special-offers") setBottomNavActive("categories");
           ticking = false;
         });
       },
@@ -1386,7 +1684,11 @@
     let searchTimer = null;
     els.menuSearchInput.addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
+      if (els.heroSearchInput && els.heroSearchInput.value !== state.searchQuery) {
+        els.heroSearchInput.value = state.searchQuery;
+      }
       els.menuSearchClear.hidden = state.searchQuery.length === 0;
+      if (els.heroSearchClear) els.heroSearchClear.hidden = state.searchQuery.length === 0;
       window.clearTimeout(searchTimer);
       searchTimer = window.setTimeout(renderMenuGrid, 90);
     });
@@ -1394,10 +1696,48 @@
     els.menuSearchClear.addEventListener("click", () => {
       state.searchQuery = "";
       els.menuSearchInput.value = "";
+      if (els.heroSearchInput) els.heroSearchInput.value = "";
       els.menuSearchClear.hidden = true;
+      if (els.heroSearchClear) els.heroSearchClear.hidden = true;
+      if (els.quickSearchDropdown) els.quickSearchDropdown.hidden = true;
       renderMenuGrid();
       els.menuSearchInput.focus();
     });
+
+    if (els.heroSearchInput) {
+      els.heroSearchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        if (els.menuSearchInput && els.menuSearchInput.value !== state.searchQuery) {
+          els.menuSearchInput.value = state.searchQuery;
+        }
+        if (els.heroSearchClear) els.heroSearchClear.hidden = state.searchQuery.length === 0;
+        if (els.menuSearchClear) els.menuSearchClear.hidden = state.searchQuery.length === 0;
+        renderQuickSearchDropdown(state.searchQuery);
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(renderMenuGrid, 90);
+      });
+
+      els.heroSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (els.quickSearchDropdown) els.quickSearchDropdown.hidden = true;
+          document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+
+    if (els.heroSearchClear) {
+      els.heroSearchClear.addEventListener("click", () => {
+        state.searchQuery = "";
+        if (els.heroSearchInput) els.heroSearchInput.value = "";
+        if (els.menuSearchInput) els.menuSearchInput.value = "";
+        els.heroSearchClear.hidden = true;
+        if (els.menuSearchClear) els.menuSearchClear.hidden = true;
+        if (els.quickSearchDropdown) els.quickSearchDropdown.hidden = true;
+        renderMenuGrid();
+        els.heroSearchInput?.focus();
+      });
+    }
 
     els.resetMenuBtn.addEventListener("click", () => jumpToMenuCategory("all"));
 
@@ -1405,9 +1745,18 @@
       const tab = e.target.closest(".menu-tab");
       if (!tab) return;
       state.activeCategory = tab.getAttribute("data-cat");
+      renderCategoryStrip();
       renderMenuTabs();
       renderMenuGrid();
     });
+
+    if (els.categoryStripGrid) {
+      els.categoryStripGrid.addEventListener("click", (e) => {
+        const bubble = e.target.closest("[data-strip-cat]");
+        if (!bubble) return;
+        jumpToMenuCategory(bubble.getAttribute("data-strip-cat"));
+      });
+    }
 
     els.footerCategoryLinks.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-footer-cat]");
@@ -1470,6 +1819,46 @@
         return;
       }
 
+      const openProd = e.target.closest("[data-open-product]");
+      if (openProd) {
+        if (els.quickSearchDropdown) els.quickSearchDropdown.hidden = true;
+        openProductModal(openProd.getAttribute("data-open-product"));
+        return;
+      }
+
+      const popChip = e.target.closest("[data-quick-search]");
+      if (popChip) {
+        const q = popChip.getAttribute("data-quick-search") || "";
+        state.searchQuery = q;
+        if (els.heroSearchInput) els.heroSearchInput.value = q;
+        if (els.menuSearchInput) els.menuSearchInput.value = q;
+        if (els.heroSearchClear) els.heroSearchClear.hidden = false;
+        if (els.menuSearchClear) els.menuSearchClear.hidden = false;
+        if (els.quickSearchDropdown) els.quickSearchDropdown.hidden = true;
+        renderMenuGrid();
+        document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+
+      if (e.target.closest("#dropdownSeeAllResults")) {
+        if (els.quickSearchDropdown) els.quickSearchDropdown.hidden = true;
+        document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+
+      if (els.quickSearchDropdown && !els.quickSearchDropdown.hidden && !e.target.closest(".app-search-shell")) {
+        els.quickSearchDropdown.hidden = true;
+      }
+
+      const removeBtn = e.target.closest("[data-remove-cart-item]");
+      if (removeBtn) {
+        const itemId = removeBtn.getAttribute("data-remove-cart-item");
+        const size = removeBtn.getAttribute("data-size") || null;
+        updateCartQty(itemId, size, -999);
+        showToast("Item removed from basket");
+        return;
+      }
+
       const qtyBtn = e.target.closest("[data-qty-delta]");
       if (qtyBtn) {
         const itemId = qtyBtn.getAttribute("data-item-id");
@@ -1486,6 +1875,7 @@
       saveCart();
       renderCartUI();
       renderMenuGrid();
+      renderSpecials();
       showToast("Order basket cleared");
     });
 
@@ -1547,6 +1937,115 @@
       els.mobileBarBtn.addEventListener("click", () => setCartDrawer(true));
     }
 
+    if (els.outletSelectorBtn) {
+      els.outletSelectorBtn.addEventListener("click", openAccountModal);
+    }
+    if (els.profileTriggerBtn) {
+      els.profileTriggerBtn.addEventListener("click", openAccountModal);
+    }
+    if (els.accountModalClose) {
+      els.accountModalClose.addEventListener("click", closeAccountModal);
+    }
+    if (els.accountModal) {
+      els.accountModal.addEventListener("click", (e) => {
+        if (e.target === els.accountModal) closeAccountModal();
+      });
+    }
+    document.querySelectorAll("[data-outlet-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyOutletMode(btn.getAttribute("data-outlet-mode"));
+        showToast("Service preference updated");
+      });
+    });
+    if (els.accountProfileForm) {
+      els.accountProfileForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = (els.accName?.value || "").trim();
+        const phone = (els.accPhone?.value || "").trim();
+        const deliveryAddress = (els.accAddress?.value || "").trim();
+        if (name.length < 2 || phone.replace(/[^0-9]/g, "").length < 10) {
+          showToast("Enter valid Name & 10-digit Mobile");
+          return;
+        }
+        setSyncedCustomerFields({ name, phone, deliveryAddress });
+        saveCustomerToStorage();
+        showToast("Delivery details saved!");
+        closeAccountModal();
+      });
+    }
+
+    if (els.productModalClose) {
+      els.productModalClose.addEventListener("click", closeProductModal);
+    }
+    if (els.productModal) {
+      els.productModal.addEventListener("click", (e) => {
+        if (e.target === els.productModal) closeProductModal();
+        const sheetSize = e.target.closest("[data-sheet-size]");
+        if (sheetSize) {
+          productSheet.size = sheetSize.getAttribute("data-sheet-size");
+          renderProductModalState();
+        }
+      });
+    }
+    if (els.productModalQtyMinus) {
+      els.productModalQtyMinus.addEventListener("click", () => {
+        productSheet.qty = Math.max(1, productSheet.qty - 1);
+        renderProductModalState();
+      });
+    }
+    if (els.productModalQtyPlus) {
+      els.productModalQtyPlus.addEventListener("click", () => {
+        productSheet.qty = Math.min(50, productSheet.qty + 1);
+        renderProductModalState();
+      });
+    }
+    if (els.productModalAddBtn) {
+      els.productModalAddBtn.addEventListener("click", () => {
+        const item = ITEM_MAP.get(productSheet.itemId);
+        if (!item) return;
+        updateCartQty(item.id, productSheet.size, productSheet.qty);
+        showToast(`Added ${productSheet.qty} × ${item.name} to cart`);
+        closeProductModal();
+      });
+    }
+
+    document.querySelectorAll("[data-legal]").forEach((btn) => {
+      btn.addEventListener("click", () => openLegalModal(btn.getAttribute("data-legal")));
+    });
+    if (els.legalModalClose) {
+      els.legalModalClose.addEventListener("click", closeLegalModal);
+    }
+    if (els.legalModal) {
+      els.legalModal.addEventListener("click", (e) => {
+        if (e.target === els.legalModal) closeLegalModal();
+      });
+    }
+
+    if (els.bnavSearchBtn) {
+      els.bnavSearchBtn.addEventListener("click", () => {
+        setBottomNavActive("search");
+        document.getElementById("searchSection")?.scrollIntoView({ behavior: "smooth" });
+        window.setTimeout(() => els.heroSearchInput?.focus(), 260);
+      });
+    }
+    if (els.bnavOrdersBtn) {
+      els.bnavOrdersBtn.addEventListener("click", () => {
+        setBottomNavActive("orders");
+        openAccountModal();
+      });
+    }
+    if (els.bnavCartBtn) {
+      els.bnavCartBtn.addEventListener("click", () => {
+        setBottomNavActive("cart");
+        setCartDrawer(true);
+      });
+    }
+    if (els.mobileBottomNav) {
+      els.mobileBottomNav.querySelectorAll("a.bnav-item").forEach((a) => {
+        a.addEventListener("click", () => setBottomNavActive(a.getAttribute("data-bnav")));
+      });
+    }
+
     els.mobileMenuOpen.addEventListener("click", () => setMobileDrawer(true));
     els.mobileMenuClose.addEventListener("click", () => setMobileDrawer(false));
     els.mobileBackdrop.addEventListener("click", () => setMobileDrawer(false));
@@ -1583,6 +2082,9 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (els.productModal?.classList.contains("is-open")) closeProductModal();
+        if (els.accountModal?.classList.contains("is-open")) closeAccountModal();
+        if (els.legalModal?.classList.contains("is-open")) closeLegalModal();
         if (els.waConfirmModal?.classList.contains("is-open")) setWaConfirmModal(false);
         if (els.lightbox.classList.contains("is-open")) closeLightbox();
         if (els.cartDrawer.classList.contains("is-open")) setCartDrawer(false);
@@ -1629,6 +2131,7 @@
 
       applyBrandAndTheme(CONFIG);
       renderHeroCarousel();
+      renderCategoryStrip();
       renderCravings();
       renderMenuTabs();
       renderMenuGrid();
@@ -1636,7 +2139,9 @@
       renderGallery();
       renderFooterCategories();
       renderCartUI();
+      if (els.menuSkeleton) els.menuSkeleton.hidden = true;
     } catch {
+      if (els.menuSkeleton) els.menuSkeleton.hidden = true;
       // Keep static fallback if backend unreachable
     }
   }
@@ -1647,8 +2152,10 @@
       state.activeCategory = urlCat;
     }
     loadSavedCustomer();
+    applyOutletMode(getOutletMode());
     applyUiTheme(getUiTheme());
     renderHeroCarousel();
+    renderCategoryStrip();
     renderCravings();
     renderMenuTabs();
     renderMenuGrid();
@@ -1657,6 +2164,7 @@
     renderFooterCategories();
     renderCartUI();
     renderReviews();
+    renderRecentOrders();
     bindEvents();
     setupScrollBehaviors();
     syncWithBackendCMS();
