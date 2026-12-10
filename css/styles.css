@@ -2983,16 +2983,16 @@ a {
    App Search Bar, Horizontal Categories, Bottom Nav & Bottom Sheets
    ========================================================================== */
 .app-search-bar-section {
-  padding: 0.65rem 0 0.68rem;
-  background: var(--bg-primary);
-  border-bottom: 1px solid rgba(181, 118, 0, 0.22);
+  padding: 0.78rem 0 0.75rem;
+  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+  border-bottom: 1.5px solid rgba(181, 118, 0, 0.25);
 }
 
 .app-top-strip {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  max-width: 880px;
+  gap: 0.55rem;
+  max-width: 900px;
   margin: 0 auto;
 }
 
@@ -3017,22 +3017,45 @@ a {
 
 .app-search-input {
   width: 100%;
-  min-height: 46px;
-  padding: 0.68rem 2.75rem 0.68rem 2.85rem;
-  border-radius: 14px;
-  border: 1.5px solid var(--gold-soft);
+  min-height: 48px;
+  padding: 0.72rem 2.85rem 0.72rem 2.9rem;
+  border-radius: 16px;
+  border: 2px solid var(--gold-soft);
   background: var(--card-bg);
   color: var(--text-dark);
-  font-size: 0.95rem;
+  font-size: 0.96rem;
+  font-weight: 500;
   font-family: inherit;
-  box-shadow: var(--shadow-soft);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 20px rgba(6, 26, 43, 0.07);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .app-search-input:focus {
   outline: none;
   border-color: var(--gold-main);
-  box-shadow: 0 0 0 3px rgba(224, 158, 27, 0.2);
+  box-shadow: 0 0 0 4px rgba(224, 158, 27, 0.22), 0 10px 24px rgba(6, 26, 43, 0.1);
+}
+
+.quick-search-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.55rem 0.45rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px dashed var(--gold-light);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.quick-search-header small {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.quick-search-cat {
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .app-search-clear {
@@ -3544,9 +3567,12 @@ a {
 }
 
 /* Dark Mode Additions & High-Contrast Surfaces */
+html[data-theme="dark"] .app-search-bar-section {
+  background: linear-gradient(180deg, #07131F 0%, #0B1B2B 100%);
+}
+
 html[data-theme="dark"] .mobile-bottom-nav,
 html[data-theme="dark"] .dd-sheet-dialog,
-html[data-theme="dark"] .app-search-bar-section,
 html[data-theme="dark"] .category-strip-section,
 html[data-theme="dark"] .quick-search-dropdown,
 html[data-theme="dark"] .account-sheet-head {

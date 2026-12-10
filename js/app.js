@@ -447,6 +447,7 @@
      Cravings, Specials, Gallery & Footer
      ======================================================================== */
   function renderCravings() {
+    if (!els.cravingGrid) return;
     els.cravingGrid.innerHTML = CRAVINGS.map((c) => `
       <button type="button" class="craving-card" data-target-category="${escapeHtml(c.targetCategory)}">
         <div class="craving-media">
@@ -588,20 +589,76 @@
     els.menuTabs.innerHTML = allTab + catTabs;
   }
 
+  function escapeSearchRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function scoreSearchMatch(item, catName, tokens, wantsPopular) {
+    const nameLower = item.name.toLowerCase();
+    const catLower = (catName || "").toLowerCase();
+    const descLower = (item.description || "").toLowerCase();
+
+    if (tokens.length === 0) {
+      return wantsPopular ? (item.popular ? 50 : 0) : 1;
+    }
+
+    let totalScore = wantsPopular && item.popular ? 15 : 0;
+    for (const tok of tokens) {
+      const wordRe = new RegExp(`(?:^|[\\s&\\-/(\\[,])${escapeSearchRegex(tok)}`, "i");
+      const nameWord = wordRe.test(nameLower);
+      const catWord = wordRe.test(catLower);
+      const descWord = wordRe.test(descLower);
+
+      if (nameLower === tok) {
+        totalScore += 120;
+      } else if (nameWord) {
+        totalScore += 70;
+      } else if (tok.length > 4 && nameLower.includes(tok)) {
+        totalScore += 45;
+      } else if (catWord || (tok.length > 4 && catLower.includes(tok))) {
+        totalScore += 25;
+      } else if (descWord || (tok.length > 4 && descLower.includes(tok))) {
+        totalScore += 12;
+      } else {
+        return 0;
+      }
+    }
+
+    if (item.popular) totalScore += 6;
+    return totalScore;
+  }
+
+  function searchMenuItems(rawQuery) {
+    const cleaned = (rawQuery || "")
+      .toLowerCase()
+      .replace(/[₹]/g, " ")
+      .replace(/[^\w\s&]/g, " ")
+      .trim();
+    if (!cleaned) return [];
+
+    const words = cleaned.split(/\s+/).filter(Boolean);
+    const wantsPopular = words.some((w) => w === "popular" || w === "most" || w === "best");
+    const stopWords = new Set(["most", "popular", "best", "top", "rs", "inr", "price", "item", "dish", "dishes", "food"]);
+    const coreTokens = words.filter((w) => !stopWords.has(w) && !/^\d+$/.test(w));
+
+    const ranked = [];
+    for (const item of MENU_ITEMS) {
+      const catName = CATEGORY_MAP.get(item.categoryId)?.name || "";
+      const score = scoreSearchMatch(item, catName, coreTokens, wantsPopular);
+      if (score > 0) ranked.push({ item, score });
+    }
+    ranked.sort((a, b) => b.score - a.score);
+    return ranked.map((r) => r.item);
+  }
+
   function getFilteredItems() {
-    const query = state.searchQuery.trim().toLowerCase();
-    return MENU_ITEMS.filter((item) => {
-      // When typing a search query, search across ALL 75 items automatically
-      const matchesCat = query ? true : (state.activeCategory === "all" || item.categoryId === state.activeCategory);
-      if (!matchesCat) return false;
-      if (!query) return true;
-      const catName = (CATEGORY_MAP.get(item.categoryId)?.name || "").toLowerCase();
-      return (
-        item.name.toLowerCase().includes(query) ||
-        catName.includes(query) ||
-        (item.description && item.description.toLowerCase().includes(query))
-      );
-    });
+    const query = state.searchQuery.trim();
+    if (query) {
+      return searchMenuItems(query);
+    }
+    return MENU_ITEMS.filter(
+      (item) => state.activeCategory === "all" || item.categoryId === state.activeCategory
+    );
   }
 
   function buildMenuCardFooterHtml(item, selectedSize) {
@@ -644,6 +701,9 @@
         footer.innerHTML = buildMenuCardFooterHtml(item, selectedSize);
       }
     });
+    if (els.quickSearchDropdown && !els.quickSearchDropdown.hidden && state.searchQuery.trim()) {
+      renderQuickSearchDropdown(state.searchQuery);
+    }
   }
 
   function renderMenuGrid() {
@@ -862,7 +922,7 @@
           a.href = `https://wa.me/${p.whatsapp}`;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
-          a.textContent = `WhatsApp: ${p.display}`;
+          a.textContent = idx === 1 ? `Contact: ${p.display.replace(/-/g, "")}` : `WhatsApp: ${p.display}`;
         });
       });
     }
@@ -1571,50 +1631,59 @@
 
   function renderQuickSearchDropdown(queryText) {
     if (!els.quickSearchDropdown) return;
-    const q = (queryText || "").trim().toLowerCase();
-    if (!q) {
+    const raw = (queryText || "").trim();
+    if (!raw) {
       els.quickSearchDropdown.hidden = true;
       els.quickSearchDropdown.innerHTML = "";
       return;
     }
 
-    const matches = MENU_ITEMS.filter((item) => {
-      const catName = (CATEGORY_MAP.get(item.categoryId)?.name || "").toLowerCase();
-      return (
-        item.name.toLowerCase().includes(q) ||
-        catName.includes(q) ||
-        (item.description && item.description.toLowerCase().includes(q))
-      );
-    }).slice(0, 6);
+    const allMatches = searchMenuItems(raw);
+    const matches = allMatches.slice(0, 6);
 
     if (matches.length === 0) {
       els.quickSearchDropdown.innerHTML = `
-        <div style="padding:0.75rem; font-size:0.84rem; color:var(--text-muted); text-align:center;">
-          No dishes found for "${escapeHtml(queryText)}". Try "Dosa", "Paneer", "Thali", or "Tea".
+        <div style="padding:0.9rem; font-size:0.84rem; color:var(--text-muted); text-align:center;">
+          No dishes found for "<strong>${escapeHtml(raw)}</strong>". Try "Masala Dosa", "Special Thali", "Paneer", or "Tea".
         </div>
       `;
       els.quickSearchDropdown.hidden = false;
       return;
     }
 
-    els.quickSearchDropdown.innerHTML = matches.map((item) => {
+    els.quickSearchDropdown.innerHTML = `
+      <div class="quick-search-header">
+        <span>&#128269; Top Matches (${allMatches.length})</span>
+        <small>Tap dish for details</small>
+      </div>
+    ` + matches.map((item) => {
+      const cat = CATEGORY_MAP.get(item.categoryId);
       const size = getSelectedSize(item);
       const priceStr = formatItemPriceDisplay(item, size);
+      const inCartQty = state.cart[getCartKey(item.id, size)]?.qty || 0;
+      const actionBtn = inCartQty > 0
+        ? `<div class="qty-stepper" aria-label="Quantity controls for ${escapeHtml(item.name)}">
+             <button type="button" class="qty-btn" data-qty-delta="-1" data-item-id="${escapeHtml(item.id)}" data-size="${size || ""}">-</button>
+             <span class="qty-val">${inCartQty}</span>
+             <button type="button" class="qty-btn" data-qty-delta="1" data-item-id="${escapeHtml(item.id)}" data-size="${size || ""}">+</button>
+           </div>`
+        : `<button type="button" class="add-to-cart-btn" data-add-item="${escapeHtml(item.id)}" data-size="${size || ""}">+ Add</button>`;
+
       return `
         <div class="quick-search-row">
           <div class="quick-search-row-info" data-open-product="${escapeHtml(item.id)}">
             <img src="${escapeHtml(resolveCartItemImage(item))}" alt="${escapeHtml(item.name)}" />
             <div class="quick-search-row-text">
               <strong>${escapeHtml(item.name)}</strong>
-              <small>${escapeHtml(priceStr)}</small>
+              <small>${escapeHtml(priceStr)} &bull; <span class="quick-search-cat">${escapeHtml(cat ? cat.name : "")}</span></small>
             </div>
           </div>
-          <button type="button" class="add-to-cart-btn" data-add-item="${escapeHtml(item.id)}" data-size="${size || ""}">+ Add</button>
+          ${actionBtn}
         </div>
       `;
     }).join("") + `
-      <button type="button" class="btn btn-outline-navy" id="dropdownSeeAllResults" style="width:100%; margin-top:0.35rem; padding:0.45rem; font-size:0.78rem;">
-        View all results in Menu &rarr;
+      <button type="button" class="btn btn-outline-navy" id="dropdownSeeAllResults" style="width:100%; margin-top:0.4rem; padding:0.48rem; font-size:0.78rem;">
+        View all ${allMatches.length} matching item${allMatches.length === 1 ? "" : "s"} in Menu &rarr;
       </button>
     `;
     els.quickSearchDropdown.hidden = false;
