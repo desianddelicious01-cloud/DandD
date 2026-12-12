@@ -1,4 +1,4 @@
-window.DD_SITE_CONFIG = {
+window.DD_CONFIG = {
     "brandName":  "Desi \u0026 Delicious",
     "shortName":  "D\u0026D",
     "tagline":  "Desi Bhi, Delicious Bhi",
