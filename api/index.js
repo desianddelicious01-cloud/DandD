@@ -83,6 +83,7 @@ const BUNDLED_IMAGE_FILES = [
   "dish-paratha-plain.jpg",
   "dish-paratha-real.jpg",
   "dish-plain-maggi.jpg",
+  "dish-punugullu.jpg",
   "dish-rajma-bowl.jpg",
   "dish-roti-butter.jpg",
   "dish-roti-plain.jpg",
@@ -96,6 +97,7 @@ const BUNDLED_IMAGE_FILES = [
   "dish-thali-special.jpg",
   "dish-uttapam.jpg",
   "dish-uttapam-real.jpg",
+  "dish-vada-sambar.jpg",
   "dish-veg-fried-rice.jpg",
   "dish-water-bottle.jpg"
 ];

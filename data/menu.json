@@ -108,9 +108,9 @@
     { "id": "ut-2", "categoryId": "dosas-uttapams", "name": "Mix Veg Uttapam", "price": 90, "image": "assets/images/dish-uttapam.jpg" },
     { "id": "ut-3", "categoryId": "dosas-uttapams", "name": "Paneer Uttapam", "price": 130, "image": "assets/images/dish-paneer-uttapam.jpg" },
 
-    { "id": "ss-1", "categoryId": "south-specials", "name": "Vada Sambar (2 Pcs)", "price": 70, "image": "" },
+    { "id": "ss-1", "categoryId": "south-specials", "name": "Vada Sambar (2 Pcs)", "price": 70, "image": "assets/images/dish-vada-sambar.jpg" },
     { "id": "ss-2", "categoryId": "south-specials", "name": "Idli Sambar (4 Pcs)", "description": "Highly Ordered • Soft steamed idlis with hot sambar", "price": 70, "popular": true, "image": "assets/images/dish-idli-sambar.jpg" },
-    { "id": "ss-3", "categoryId": "south-specials", "name": "Punugullu (12 Pcs)", "price": 70, "image": "" },
+    { "id": "ss-3", "categoryId": "south-specials", "name": "Punugullu (12 Pcs)", "price": 70, "image": "assets/images/dish-punugullu.jpg" },
     { "id": "ss-4", "categoryId": "south-specials", "name": "Sambar Rice", "description": "Highly Ordered • Comforting South Indian sambar rice", "price": 70, "popular": true, "image": "assets/images/dish-sambar-rice.jpg" },
 
     { "id": "ap-1", "categoryId": "appetizers", "name": "Veg Burger", "price": 50, "image": "assets/images/cat-burger-fries.jpg" },

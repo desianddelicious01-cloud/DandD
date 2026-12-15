@@ -241,7 +241,7 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "south-specials",
         "name":  "Vada Sambar (2 Pcs)",
         "price":  70,
-        "image":  ""
+        "image":  "assets/images/dish-vada-sambar.jpg"
     },
     {
         "id":  "ss-2",
@@ -257,7 +257,7 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "south-specials",
         "name":  "Punugullu (12 Pcs)",
         "price":  70,
-        "image":  ""
+        "image":  "assets/images/dish-punugullu.jpg"
     },
     {
         "id":  "ss-4",
