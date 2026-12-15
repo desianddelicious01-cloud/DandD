@@ -180,7 +180,7 @@
 
     { "id": "bv-1", "categoryId": "beverages", "name": "Lassi", "price": 50, "image": "assets/images/dish-lassi.jpg" },
     { "id": "bv-2", "categoryId": "beverages", "name": "Tea", "description": "Hot freshly brewed desi chai", "price": 25, "image": "assets/images/dish-tea.jpg" },
-    { "id": "bv-3", "categoryId": "beverages", "name": "Coffee", "description": "Rich hot brewed coffee", "price": 20, "image": "assets/images/dish-coffee.jpg" },
+    { "id": "bv-3", "categoryId": "beverages", "name": "Coffee", "description": "Rich hot brewed coffee", "price": 30, "image": "assets/images/dish-coffee.jpg" },
     { "id": "bv-4", "categoryId": "beverages", "name": "Cold Drink", "description": "Chilled soft drinks — billed at MRP", "price": 0, "mrpBased": true, "priceDisplay": "MRP", "image": "assets/images/dish-cold-drinks.jpg" },
     { "id": "bv-8", "categoryId": "beverages", "name": "Water Bottle", "description": "Packaged drinking water — billed at MRP", "price": 0, "mrpBased": true, "priceDisplay": "MRP", "image": "assets/images/dish-water-bottle.jpg" },
     { "id": "bv-5", "categoryId": "beverages", "name": "Cold Coffee", "price": 80, "image": "assets/images/dish-cold-coffee.jpg" },
