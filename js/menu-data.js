@@ -52,7 +52,7 @@ window.DD_CONFIG = {
 
 window.DD_HERO_SLIDES = [
     {
-        "src":  "assets/images/hero-feast.jpg",
+        "src":  "assets/images/dish-thali-special.jpg",
         "title":  "D\u0026D Special Thali",
         "badge":  "North • South • Chinese • Pure Veg",
         "priceLabel":  "₹120 / ₹170",
@@ -60,7 +60,7 @@ window.DD_HERO_SLIDES = [
         "targetCategory":  "indian-thali"
     },
     {
-        "src":  "assets/images/dish-dosa-brass.jpg",
+        "src":  "assets/images/dish-dosa-masala-real.jpg",
         "title":  "Crisp Masala Dosa",
         "badge":  "Highly Ordered • South Indian",
         "priceLabel":  "₹100",
@@ -68,7 +68,7 @@ window.DD_HERO_SLIDES = [
         "targetCategory":  "dosas-uttapams"
     },
     {
-        "src":  "assets/images/cat-south-indian.jpg",
+        "src":  "assets/images/dish-paneer-dosa.jpg",
         "title":  "Paneer Masala Dosa",
         "badge":  "Crowd Favourite • South Indian",
         "priceLabel":  "₹130",
@@ -76,8 +76,8 @@ window.DD_HERO_SLIDES = [
         "targetCategory":  "dosas-uttapams"
     },
     {
-        "src":  "assets/images/cat-burger-fries.jpg",
-        "title":  "Peri Peri Fries \u0026 Burger",
+        "src":  "assets/images/dish-fries-periperi.jpg",
+        "title":  "Peri Peri Fries \u0026 Snacks",
         "badge":  "Choti Bhookh • Appetizers",
         "priceLabel":  "₹80",
         "itemId":  "ap-5",
@@ -104,13 +104,13 @@ window.DD_CATEGORIES = [
         "id":  "south-specials",
         "name":  "South Specials",
         "shortDesc":  "Vada Sambar, Idli Sambar, Punugullu \u0026 Sambar Rice",
-        "image":  "assets/images/dish-vada-sambar.jpg"
+        "image":  "assets/images/dish-idli-sambar.jpg"
     },
     {
         "id":  "appetizers",
         "name":  "Appetizers",
         "shortDesc":  "Choti Bhookh — burgers, Maggi, fries, sandwiches \u0026 noodles",
-        "image":  "assets/images/cat-burger-fries.jpg"
+        "image":  "assets/images/dish-honey-chilli.jpg"
     },
     {
         "id":  "indian-thali",
@@ -122,7 +122,7 @@ window.DD_CATEGORIES = [
         "id":  "indian-breads",
         "name":  "Indian Breads",
         "shortDesc":  "Soft tawa rotis and hot stuffed paranthas",
-        "image":  "assets/images/dish-paratha-real.jpg"
+        "image":  "assets/images/dish-paratha-aloo.jpg"
     },
     {
         "id":  "rice",
@@ -171,7 +171,7 @@ window.DD_MENU_ITEMS = [
         "name":  "Onion Dosa",
         "description":  "Ghee and Butter Charges Rs. 20 separately",
         "price":  95,
-        "image":  "assets/images/dish-dosa-brass.jpg"
+        "image":  "assets/images/dish-onion-dosa.jpg"
     },
     {
         "id":  "ds-3",
@@ -188,7 +188,7 @@ window.DD_MENU_ITEMS = [
         "name":  "Onion Masala Dosa",
         "description":  "Ghee and Butter Charges Rs. 20 separately",
         "price":  105,
-        "image":  "assets/images/dish-dosa-brass.jpg"
+        "image":  "assets/images/dish-onion-masala-dosa.jpg"
     },
     {
         "id":  "ds-5",
@@ -197,7 +197,7 @@ window.DD_MENU_ITEMS = [
         "description":  "Highly Ordered • Stuffed with spiced grated paneer",
         "price":  130,
         "popular":  true,
-        "image":  "assets/images/dish-dosa-paneer-real.jpg"
+        "image":  "assets/images/dish-paneer-dosa.jpg"
     },
     {
         "id":  "ds-6",
@@ -220,7 +220,7 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "dosas-uttapams",
         "name":  "Onion Uttapam",
         "price":  90,
-        "image":  "assets/images/dish-uttapam-real.jpg"
+        "image":  "assets/images/dish-onion-uttapam.jpg"
     },
     {
         "id":  "ut-2",
@@ -234,14 +234,14 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "dosas-uttapams",
         "name":  "Paneer Uttapam",
         "price":  130,
-        "image":  "assets/images/dish-uttapam-real.jpg"
+        "image":  "assets/images/dish-paneer-uttapam.jpg"
     },
     {
         "id":  "ss-1",
         "categoryId":  "south-specials",
         "name":  "Vada Sambar (2 Pcs)",
         "price":  70,
-        "image":  "assets/images/dish-vada-sambar.jpg"
+        "image":  ""
     },
     {
         "id":  "ss-2",
@@ -257,7 +257,7 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "south-specials",
         "name":  "Punugullu (12 Pcs)",
         "price":  70,
-        "image":  "assets/images/dish-punugullu.jpg"
+        "image":  ""
     },
     {
         "id":  "ss-4",
@@ -266,7 +266,7 @@ window.DD_MENU_ITEMS = [
         "description":  "Highly Ordered • Comforting South Indian sambar rice",
         "price":  70,
         "popular":  true,
-        "image":  "assets/images/cat-south-indian.jpg"
+        "image":  "assets/images/dish-sambar-rice.jpg"
     },
     {
         "id":  "ap-1",
@@ -280,7 +280,7 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "appetizers",
         "name":  "Plain Maggi",
         "price":  60,
-        "image":  "assets/images/cat-maggi.jpg"
+        "image":  "assets/images/dish-plain-maggi.jpg"
     },
     {
         "id":  "ap-3",
@@ -294,7 +294,7 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "appetizers",
         "name":  "Masala Fries",
         "price":  70,
-        "image":  "assets/images/dish-fries-real.jpg"
+        "image":  "assets/images/dish-fries-masala.jpg"
     },
     {
         "id":  "ap-5",
@@ -303,7 +303,7 @@ window.DD_MENU_ITEMS = [
         "description":  "Highly Ordered",
         "price":  80,
         "popular":  true,
-        "image":  "assets/images/dish-fries-real.jpg"
+        "image":  "assets/images/dish-fries-periperi.jpg"
     },
     {
         "id":  "ap-6",
@@ -319,14 +319,14 @@ window.DD_MENU_ITEMS = [
         "description":  "Highly Ordered",
         "price":  90,
         "popular":  true,
-        "image":  "assets/images/cat-chinese-combo.jpg"
+        "image":  "assets/images/dish-honey-chilli.jpg"
     },
     {
         "id":  "ap-8",
         "categoryId":  "appetizers",
         "name":  "Chilli Potato",
         "price":  90,
-        "image":  "assets/images/cat-chinese-combo.jpg"
+        "image":  "assets/images/dish-honey-chilli.jpg"
     },
     {
         "id":  "ap-9",
@@ -386,70 +386,70 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "indian-thali",
         "name":  "Roti (Extra)",
         "price":  10,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-roti-plain.jpg"
     },
     {
         "id":  "ex-5",
         "categoryId":  "indian-thali",
         "name":  "Papad (Extra)",
         "price":  10,
-        "image":  "assets/images/dish-thali-budget.jpg"
+        "image":  "assets/images/dish-papad.jpg"
     },
     {
         "id":  "br-1",
         "categoryId":  "indian-breads",
         "name":  "Plain Roti",
         "price":  10,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-roti-plain.jpg"
     },
     {
         "id":  "br-2",
         "categoryId":  "indian-breads",
         "name":  "Butter Tawa Roti",
         "price":  12,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-roti-butter.jpg"
     },
     {
         "id":  "br-3",
         "categoryId":  "indian-breads",
         "name":  "Plain Parantha",
         "price":  20,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-paratha-plain.jpg"
     },
     {
         "id":  "br-4",
         "categoryId":  "indian-breads",
         "name":  "Lachha Parantha",
         "price":  30,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-paratha-lachha.jpg"
     },
     {
         "id":  "br-5",
         "categoryId":  "indian-breads",
         "name":  "Aloo Parantha",
         "price":  30,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-paratha-aloo.jpg"
     },
     {
         "id":  "br-6",
         "categoryId":  "indian-breads",
         "name":  "Gobhi Parantha",
         "price":  30,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-paratha-gobhi.jpg"
     },
     {
         "id":  "br-7",
         "categoryId":  "indian-breads",
         "name":  "Muli Parantha (Seasonal)",
         "price":  30,
-        "image":  "assets/images/dish-paratha.jpg"
+        "image":  "assets/images/dish-paratha-muli.jpg"
     },
     {
         "id":  "br-8",
         "categoryId":  "indian-breads",
         "name":  "Mix Parantha",
         "price":  35,
-        "image":  "assets/images/dish-paratha-real.jpg"
+        "image":  "assets/images/dish-paratha.jpg"
     },
     {
         "id":  "br-9",
@@ -530,7 +530,7 @@ window.DD_MENU_ITEMS = [
                       "Half":  80,
                       "Full":  100
                   },
-        "image":  "assets/images/dish-rajma-bowl.jpg"
+        "image":  "assets/images/dish-nutri-rice.jpg"
     },
     {
         "id":  "rb-3",
@@ -542,7 +542,7 @@ window.DD_MENU_ITEMS = [
                       "Full":  100
                   },
         "popular":  true,
-        "image":  "assets/images/dish-chana-masala.jpg"
+        "image":  "assets/images/dish-chana-rice.jpg"
     },
     {
         "id":  "rb-4",
@@ -622,7 +622,7 @@ window.DD_MENU_ITEMS = [
                       "Full":  160
                   },
         "popular":  true,
-        "image":  "assets/images/dish-aloo-jeera.jpg"
+        "image":  "assets/images/dish-aloo-bhurji.jpg"
     },
     {
         "id":  "cr-5",
@@ -864,14 +864,14 @@ window.DD_MENU_ITEMS = [
         "categoryId":  "beverages",
         "name":  "Oreo Krusher",
         "price":  80,
-        "image":  "assets/images/dish-krusher.jpg"
+        "image":  "assets/images/dish-oreo-krusher.jpg"
     },
     {
         "id":  "bv-7",
         "categoryId":  "beverages",
         "name":  "KitKat Krusher",
         "price":  80,
-        "image":  "assets/images/dish-krusher.jpg"
+        "image":  "assets/images/dish-kitkat-krusher.jpg"
     }
 ];
 
@@ -887,7 +887,7 @@ window.DD_CRAVINGS = [
         "title":  "South Specials",
         "subtitle":  "Idli Sambar, Vada Sambar, Punugullu \u0026 Sambar Rice",
         "targetCategory":  "south-specials",
-        "image":  "assets/images/dish-vada-sambar.jpg",
+        "image":  "assets/images/dish-sambar-rice.jpg",
         "cta":  "Explore South Specials"
     },
     {
@@ -901,7 +901,7 @@ window.DD_CRAVINGS = [
         "title":  "Choti Bhookh",
         "subtitle":  "Burgers, Peri Peri Fries, Maggi, Sandwiches \u0026 Noodles",
         "targetCategory":  "appetizers",
-        "image":  "assets/images/dish-fries-real.jpg",
+        "image":  "assets/images/dish-fries-periperi.jpg",
         "cta":  "Explore Appetizers"
     },
     {
@@ -943,8 +943,8 @@ window.DD_GALLERY = [
         "tall":  false
     },
     {
-        "src":  "assets/images/dish-vada-sambar.jpg",
-        "title":  "Vada \u0026 Idli Sambar",
+        "src":  "assets/images/dish-idli-sambar.jpg",
+        "title":  "Idli Sambar \u0026 Sambar Rice",
         "category":  "South Specials",
         "tall":  false
     },
@@ -955,8 +955,8 @@ window.DD_GALLERY = [
         "tall":  true
     },
     {
-        "src":  "assets/images/dish-fries-real.jpg",
-        "title":  "Peri Peri Fries \u0026 Appetizers",
+        "src":  "assets/images/dish-fries-periperi.jpg",
+        "title":  "Peri Peri Fries \u0026 Honey Chilli",
         "category":  "Appetizers",
         "tall":  false
     },
@@ -967,7 +967,7 @@ window.DD_GALLERY = [
         "tall":  true
     },
     {
-        "src":  "assets/images/dish-paratha-real.jpg",
+        "src":  "assets/images/dish-paratha-aloo.jpg",
         "title":  "Hot Stuffed Paranthas \u0026 Roti",
         "category":  "Indian Breads",
         "tall":  false
@@ -979,8 +979,8 @@ window.DD_GALLERY = [
         "tall":  false
     },
     {
-        "src":  "assets/images/dish-maggi-real.jpg",
-        "title":  "Veg Masala Maggi",
+        "src":  "assets/images/dish-plain-maggi.jpg",
+        "title":  "Hot Classic Maggi",
         "category":  "Appetizers",
         "tall":  false
     },

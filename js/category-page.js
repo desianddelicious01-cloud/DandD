@@ -26,7 +26,7 @@
   const selectedSizes = {};
 
   function resolveAssetPath(p) {
-    if (!p) return "../assets/images/hero-feast.jpg";
+    if (!p) return "";
     if (/^(https?:|data:|\/)/i.test(p)) return p;
     return `../${p.replace(/^\.\//, "")}`;
   }
@@ -125,7 +125,9 @@
       return `
         <article class="menu-card ${hasSizes ? "menu-card--pizza" : ""}">
           <div class="menu-card-media">
-            <img src="${esc(resolveAssetPath(item.image))}" alt="${esc(item.name)} at Desi &amp; Delicious Phagwara" loading="lazy" />
+            ${item.image
+              ? `<img src="${esc(resolveAssetPath(item.image))}" alt="${esc(item.name)} at Desi &amp; Delicious Phagwara" loading="lazy" />`
+              : `<div class="dish-art dish-art--placeholder"><span class="dish-placeholder-badge">100% Pure Veg</span><strong>${esc(item.name)}</strong><small>Freshly Prepared &bull; Photo Updating</small></div>`}
             <span class="menu-card-cat-tag">${esc(item.popular ? "★ Popular" : "100% Pure Veg")}</span>
             <span class="menu-card-veg-badge" title="100% Pure Vegetarian"><span class="veg-symbol" aria-hidden="true"></span></span>
           </div>

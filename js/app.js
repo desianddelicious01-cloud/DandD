@@ -440,6 +440,10 @@
   }
 
   function renderMediaHTML(itemOrCat, altText) {
+    if (!itemOrCat || !itemOrCat.image) {
+      const label = altText || itemOrCat?.name || "Desi & Delicious";
+      return `<div class="dish-art dish-art--placeholder"><span class="dish-placeholder-badge">100% Pure Veg</span><strong>${escapeHtml(label)}</strong><small>Freshly Prepared &bull; Photo Updating</small></div>`;
+    }
     return `<img src="${escapeHtml(itemOrCat.image)}" alt="${escapeHtml(altText)}" />`;
   }
 
@@ -476,7 +480,7 @@
     const allBubble = {
       id: "all",
       name: "All Items",
-      image: HERO_SLIDES[0]?.src || "assets/images/hero-feast.jpg"
+      image: HERO_SLIDES[0]?.src || "assets/images/dish-thali-special.jpg"
     };
     const list = [allBubble, ...CATEGORIES];
     els.categoryStripGrid.innerHTML = list.map((cat) => {
@@ -484,7 +488,7 @@
       return `
         <button type="button" class="cat-bubble-btn ${active ? "is-active" : ""}" role="tab" aria-selected="${active}" data-strip-cat="${escapeHtml(cat.id)}">
           <span class="cat-bubble-img-wrap">
-            <img src="${escapeHtml(cat.image || "assets/images/hero-feast.jpg")}" alt="${escapeHtml(cat.name)}" loading="lazy" />
+            <img src="${escapeHtml(cat.image || "assets/images/dish-thali-special.jpg")}" alt="${escapeHtml(cat.name)}" loading="lazy" />
           </span>
           <span class="cat-bubble-label">${escapeHtml(cat.name)}</span>
         </button>
@@ -796,7 +800,7 @@
   }
 
   function resolveCartItemImage(item) {
-    return item.image || CATEGORY_MAP.get(item.categoryId)?.image || "assets/images/hero-feast.jpg";
+    return item.image || CATEGORY_MAP.get(item.categoryId)?.image || "assets/images/dish-thali-special.jpg";
   }
 
   function renderCartListHtml(entries) {
@@ -855,10 +859,10 @@
     const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
     const remaining = Math.max(0, threshold - subtotal);
     const deliveryMsg = entries.length === 0
-      ? `Add items worth ₹${threshold}+ for FREE Delivery (₹${feeAmt} delivery charge below ₹${threshold}).`
+      ? "Minimum Delivery Order: ₹150 | Order More, Enjoy More!"
       : remaining === 0
-        ? "Yay! Your order qualifies for FREE Home Delivery (above ₹150)!"
-        : `₹${feeAmt} delivery charge added. Add ₹${remaining} more for FREE Delivery!`;
+        ? "Minimum Delivery Order: ₹150 | Order More, Enjoy More! (FREE Delivery unlocked)"
+        : `Minimum Delivery Order: ₹150 | Order More, Enjoy More! (₹${feeAmt} delivery below ₹${threshold} — add ₹${remaining} more)`;
 
     els.inlineDeliveryText.textContent = deliveryMsg;
     els.drawerDeliveryText.textContent = deliveryMsg;
@@ -911,9 +915,8 @@
       });
     }
     if (cfg.freeDeliveryThreshold !== undefined) {
-      const feeAmt = Number(cfg.deliveryFee ?? 20);
       document.querySelectorAll('[data-brand-field="freeDeliveryBanner"]').forEach((el) => {
-        el.textContent = `Free Home Delivery Above ₹${cfg.freeDeliveryThreshold} (₹${feeAmt} Delivery Charge Below ₹${cfg.freeDeliveryThreshold})`;
+        el.textContent = `Minimum Delivery Order: ₹${cfg.freeDeliveryThreshold} | Order More, Enjoy More!`;
       });
     }
     if (Array.isArray(cfg.phones)) {
@@ -1577,7 +1580,7 @@
       els.outletChipTitle.textContent = clean === "dinein" ? "Dine-In • Law Gate" : "Law Gate, LPU";
     }
     if (els.outletChipSub) {
-      els.outletChipSub.textContent = clean === "dinein" ? "Near Golden Gym" : "Free ₹150+ • 10 AM–11 PM";
+      els.outletChipSub.textContent = clean === "dinein" ? "Near Golden Gym" : "Min. Order ₹150 • 10 AM–11 PM";
     }
   }
 
@@ -1672,7 +1675,9 @@
       return `
         <div class="quick-search-row">
           <div class="quick-search-row-info" data-open-product="${escapeHtml(item.id)}">
-            <img src="${escapeHtml(resolveCartItemImage(item))}" alt="${escapeHtml(item.name)}" />
+            ${item.image
+              ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" />`
+              : `<span class="quick-search-noimg" aria-hidden="true">D&amp;D</span>`}
             <div class="quick-search-row-text">
               <strong>${escapeHtml(item.name)}</strong>
               <small>${escapeHtml(priceStr)} &bull; <span class="quick-search-cat">${escapeHtml(cat ? cat.name : "")}</span></small>
@@ -1715,7 +1720,7 @@
       revealEls.forEach((el) => el.classList.add("is-revealed"));
     }
 
-    const sections = ["home", "menu", "order", "special-offers", "tiffin-service", "reviews", "about", "location"]
+    const sections = ["home", "menu", "order", "tiffin-service", "about", "location", "reviews"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
 

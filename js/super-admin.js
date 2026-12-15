@@ -582,7 +582,7 @@
 
       const matched = existingByName.get(norm);
       const categoryId = matched ? matched.categoryId : activeCat;
-      const image = matched ? matched.image : (catDefaults.get(categoryId) || "assets/images/hero-feast.jpg");
+      const image = matched ? matched.image : (catDefaults.get(categoryId) || "assets/images/dish-thali-special.jpg");
 
       if (twoPrices) {
         const p1 = Number(twoPrices[2]);
@@ -1095,7 +1095,7 @@
         title: "New Featured Dish",
         badge: "100% Pure Veg",
         priceLabel: "₹100",
-        src: supState.images[0]?.path || "assets/images/hero-feast.jpg",
+        src: supState.images[0]?.path || "assets/images/dish-thali-special.jpg",
         itemId: null,
         targetCategory: "all"
       });
@@ -1128,7 +1128,7 @@
       supState.menu.gallery.push({
         title: "Delicious Veg Dish",
         category: "D&D Kitchen",
-        src: supState.images[0]?.path || "assets/images/hero-feast.jpg",
+        src: supState.images[0]?.path || "assets/images/dish-thali-special.jpg",
         tall: false
       });
       renderShowcaseEditors();

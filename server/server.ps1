@@ -810,7 +810,7 @@ $workerScript = {
         if ($catName.Length -lt 2) { Send-Json $stream 400 "Bad Request" @{ error = "Category name required." } $null; return }
         $catId = if ($payload.id) { ([string]$payload.id).Trim() } else { ($catName.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') }
         $catDesc = if ($payload.shortDesc) { ([string]$payload.shortDesc).Trim() } else { "Fresh 100% pure vegetarian selections" }
-        $catImg = if ($payload.image) { ([string]$payload.image).Trim() } else { "assets/images/hero-feast.jpg" }
+        $catImg = if ($payload.image) { ([string]$payload.image).Trim() } else { "assets/images/dish-thali-special.jpg" }
 
         $menuObj = Get-MenuObject
         $cats = New-Object System.Collections.ArrayList
