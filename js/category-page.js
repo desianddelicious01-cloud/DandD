@@ -72,13 +72,24 @@
     toastTimer = window.setTimeout(() => toastEl.classList.remove("is-visible"), 2200);
   }
 
+  function syncUiThemeFromStorage() {
+    try {
+      const saved = localStorage.getItem("dd_ui_mode");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function applyThemeAndLogo(cfg) {
     if (!cfg) return;
     if (cfg.logo) {
       const logoSrc = resolveAssetPath(cfg.logo);
       document.querySelectorAll(".dd-logo-badge").forEach((img) => { img.src = logoSrc; });
     }
-    if (cfg.theme) {
+    if (cfg.theme && document.documentElement.getAttribute("data-theme") !== "dark") {
       Object.entries(THEME_VAR_MAP).forEach(([k, cssVar]) => {
         if (cfg.theme[k]) document.documentElement.style.setProperty(cssVar, cfg.theme[k]);
       });
@@ -194,7 +205,8 @@
       const data = await res.json();
       if (data.config) {
         CONFIG = data.config;
-        applyThemeAndLogo(CONFIG);
+        syncUiThemeFromStorage();
+  applyThemeAndLogo(CONFIG);
       }
       if (Array.isArray(data.items)) {
         ITEMS = data.items.filter((i) => i.categoryId === categoryId);
@@ -205,6 +217,7 @@
     }
   }
 
+  syncUiThemeFromStorage();
   applyThemeAndLogo(CONFIG);
   updateNavCount();
   renderGrid();
